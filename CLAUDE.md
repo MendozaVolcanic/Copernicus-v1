@@ -106,7 +106,8 @@ Aplicar SOLO a thermal — RGB usa ADAPTIVE normal.
 
 | Workflow | Cron | Qué hace |
 |---|---|---|
-| `copernicus.yml` | `0 10,20 * * *` UTC | Descarga S2 + GIFs dashboard + JSON próximas pasadas |
+| `vigilante.yml` | cron-job.org, cada 15 min de 17 a 03 UTC | Consulta gratis (0 PU) y lanza `copernicus.yml` sólo si hay imagen nueva. Grupo propio, nunca `push-main`. Ver `CRON_EXTERNO.md` |
+| `copernicus.yml` | lo lanza `vigilante.yml`; respaldo `*/15 17-21` y `0-3` UTC (GitHub ejecuta ~2 al día) | Descarga S2 + GIFs dashboard + JSON próximas pasadas. A mano: modo `completo`, gasta cuota |
 | `change_analysis.yml` | `0 22 30 * * *` (22:30 UTC) | Análisis V2 + change_results.json |
 | `spectral_indices.yml` | configurar | NDVI/NBR |
 | `retencion_diaria.yml` | diario | purga imágenes >45 días |

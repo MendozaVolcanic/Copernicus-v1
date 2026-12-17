@@ -1,0 +1,46 @@
+name: Vigilante de imagenes nuevas
+
+# Lo dispara un reloj EXTERNO (cron-job.org) cada 15 min: el `schedule` de GitHub
+# ejecuta unas 2 corridas al dia de las 36 declaradas. Pasos en CRON_EXTERNO.md.
+# No descarga nada ni gasta cuota de Copernicus (0 PU): si hay imagen nueva, lanza
+# copernicus.yml en modo solo_si_hay_nuevas.
+on:
+  workflow_dispatch:
+    inputs:
+      solo_probar:
+        description: 'Decide e informa, pero no lanza la descarga'
+        type: boolean
+        default: false
+
+# Grupo PROPIO, nunca push-main: ahi cada disparo cancelaria la corrida pendiente de
+# otro flujo. El script revisa que push-main este libre antes de lanzar.
+concurrency:
+  group: vigilante
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write   # lanzar copernicus.yml y ver que esta corriendo
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout minimo (sin imagenes)
+        uses: actions/checkout@v5
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /config_sentinel2.py
+            /scripts/*.py
+            /.github/workflows/*.yml
+            /docs/.s2_last_pub.json
+
+      - name: Vigilar catalogo y lanzar si corresponde
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAMA: ${{ github.ref_name }}
+          SOLO_PROBAR: ${{ inputs.solo_probar }}
+        run: python3 scripts/vigilante_externo.py
