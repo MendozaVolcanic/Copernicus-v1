@@ -19,7 +19,16 @@ on:
     - cron: '*/15 17-21 * * *'   # pico principal, cada 15 min (13-17:45 Chile)
     - cron: '*/15 0-3 * * *'     # pico tardio, cada 15 min (20-23:45 Chile)
 
+  # RESPALDO: GitHub ejecuta unas 2 corridas al dia de estos crons. El disparo
+  # puntual lo hace vigilante.yml, con un reloj externo (ver CRON_EXTERNO.md).
+
   workflow_dispatch:
+    inputs:
+      modo:
+        description: 'completo: descarga siempre (gasta cuota). solo_si_hay_nuevas: consulta gratis y descarga solo si corresponde'
+        type: choice
+        options: [completo, solo_si_hay_nuevas]
+        default: completo
 
 # FIX 2026-05-17: concurrency para evitar runs simultáneos que pisan commits.
 # Nota: cuando un pipeline pesado corre (~45 min), los watchers se encolan.
@@ -45,7 +54,8 @@ jobs:
   # ===============================================================
   # Gate del pipeline: solo si hay un producto S2 L2A nuevo publicado sobre
   # Chile, has_new=true y corren las fases siguientes (que gastan PU).
-  # En dispatch manual se fuerza has_new=true (pipeline completo siempre).
+  # En dispatch manual (modo completo) se fuerza has_new=true. Con modo
+  # solo_si_hay_nuevas, el que usa vigilante.yml, decide el watcher.
   detectar:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -66,8 +76,10 @@ jobs:
 
       - name: Detectar imagenes nuevas (OData, 0 PU)
         id: watch
+        env:
+          MODO: ${{ inputs.modo }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$MODO" != "solo_si_hay_nuevas" ]; then
             echo "Dispatch manual -> forzar pipeline completo"
             echo "has_new=true" >> "$GITHUB_OUTPUT"
           else

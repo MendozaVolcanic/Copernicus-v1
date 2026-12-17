@@ -1,6 +1,11 @@
 # STATUS — Copernicus-v1
 
-## Estado actual (2026-05-10)
+## Cron externo del panel (2026-12-16)
+Causa de la demora: GitHub ejecuta ~2 corridas al día de las 36 declaradas. Solución en pull request:
+`vigilante.yml` + cron-job.org. Línea base, diseño y pasos pendientes en `CRON_EXTERNO.md`.
+Pendiente: fusionar, crear el token y el trabajo, y a la semana medir con `scripts/medir_demora.py`.
+
+## Estado histórico (2026-05-10)
 Dashboard operativo en GitHub Pages con cron automático funcionando 2× día.
 Change Detection V2 multi-sensor activo, 49 entidades monitoreadas (43 volcanes + 6 vistas zoom).
 Bibliografía exhaustiva consolidada con roadmap de implementación.
