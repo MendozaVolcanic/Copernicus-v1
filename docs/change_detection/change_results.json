@@ -1,5 +1,5 @@
 {
-  "fecha_analisis": "2026-12-19 01:30 UTC",
+  "fecha_analisis": "2026-12-20 01:17 UTC",
   "total_volcanes": 51,
   "volcanes": {
     "Antillanca - Casablanca": {
@@ -41,7 +41,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 6,
+            "consecutive_elevated": 7,
             "consistent": true
           },
           "z_score_estado": "ATENCION",
@@ -504,7 +504,7 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 129
+        "total_registros": 130
       },
       "zona": "Sur"
     },
@@ -547,7 +547,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 5,
+            "consecutive_elevated": 6,
             "consistent": true
           },
           "z_score_estado": "ATENCION",
@@ -680,7 +680,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 5,
+        "consecutive_elevated": 6,
         "consistent": true
       },
       "nube_pct": 21.8,
@@ -1024,7 +1024,7 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 135
+        "total_registros": 136
       },
       "zona": "Sur"
     },
@@ -1067,7 +1067,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 8,
+            "consecutive_elevated": 9,
             "consistent": true
           },
           "z_score_estado": "NORMAL",
@@ -1200,7 +1200,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 8,
+        "consecutive_elevated": 9,
         "consistent": true
       },
       "nube_pct": 72.2,
@@ -1790,7 +1790,7 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 85
+        "total_registros": 86
       },
       "mirova": {
         "disponible": true,
@@ -1840,7 +1840,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 4,
+            "consecutive_elevated": 5,
             "consistent": true
           },
           "z_score_estado": "NORMAL",
@@ -1973,7 +1973,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 4,
+        "consecutive_elevated": 5,
         "consistent": true
       },
       "nube_pct": 20.4,
@@ -2057,7 +2057,7 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 146
+        "total_registros": 147
       },
       "mirova": {
         "disponible": true,
@@ -2069,13 +2069,13 @@
       "zona": "Sur"
     },
     "Copahue_Crater_Lake": {
-      "estado": "ATENCION",
-      "detalle": "[SENTINEL2] [Pendiente confirmacion] [Mahalanobis override] d_max=7.683, 75660 px (40.07%) | Z-score era NORMAL",
+      "estado": "ALERTA",
+      "detalle": "[SENTINEL2] [Mahalanobis override] d_max=7.683, 75660 px (40.07%) | Z-score era NORMAL",
       "confirmacion_cruzada": false,
       "por_sensor": {
         "sentinel2": {
           "sensor": "sentinel2",
-          "estado": "ATENCION",
+          "estado": "ALERTA",
           "cambio_termico_pct": 0.0,
           "cambio_morfologico_pct": 98.57,
           "cambio_general_pct": 99.48,
@@ -2086,7 +2086,7 @@
           "fecha_referencia": "mediana de 10 imgs (2026-11-27 a 2026-12-17)",
           "imagenes_en_background": 10,
           "confianza": "ALTA",
-          "detalle": "[Pendiente confirmacion] [Mahalanobis override] d_max=7.683, 75660 px (40.07%) | Z-score era NORMAL",
+          "detalle": "[Mahalanobis override] d_max=7.683, 75660 px (40.07%) | Z-score era NORMAL",
           "indices_disponibles": {
             "NDVI": true,
             "NBR": true,
@@ -2107,8 +2107,8 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 0,
-            "consistent": false
+            "consecutive_elevated": 1,
+            "consistent": true
           },
           "z_score_estado": "NORMAL",
           "nhi_estado": "NORMAL",
@@ -2182,8 +2182,8 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 0,
-        "consistent": false
+        "consecutive_elevated": 1,
+        "consistent": true
       },
       "nube_pct": 18.0,
       "z_score_estado": "NORMAL",
@@ -2416,7 +2416,7 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 85
+        "total_registros": 86
       },
       "zona": "Austral"
     },
@@ -2676,13 +2676,13 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 139
+        "total_registros": 140
       },
       "zona": "Centro"
     },
     "Guallatiri": {
       "estado": "ALERTA",
-      "detalle": "[LANDSAT] [Mahalanobis override] d_max=16.489, 79574 px (34.537%) | Z-score era ATENCION",
+      "detalle": "[LANDSAT] [Mahalanobis override] d_max=7.35, 24181 px (10.495%) | Z-score era ATENCION",
       "confirmacion_cruzada": true,
       "por_sensor": {
         "sentinel2": {
@@ -2765,21 +2765,21 @@
         "landsat": {
           "sensor": "landsat",
           "estado": "ALERTA",
-          "cambio_termico_pct": 0.11,
-          "cambio_morfologico_pct": 100.0,
-          "cambio_general_pct": 100.0,
-          "max_diff_termico": 172.0,
+          "cambio_termico_pct": 0.82,
+          "cambio_morfologico_pct": 74.41,
+          "cambio_general_pct": 77.79,
+          "max_diff_termico": 137.0,
           "nube_pct": 0.0,
-          "fecha_nueva": "2026-12-11",
-          "fecha_anterior": "2026-12-03",
-          "fecha_referencia": "mediana de 6 imgs (2026-10-24 a 2026-12-03)",
-          "imagenes_en_background": 6,
+          "fecha_nueva": "2026-12-19",
+          "fecha_anterior": "2026-12-11",
+          "fecha_referencia": "mediana de 7 imgs (2026-10-24 a 2026-12-11)",
+          "imagenes_en_background": 7,
           "confianza": "ALTA",
-          "detalle": "[Mahalanobis override] d_max=16.489, 79574 px (34.537%) | Z-score era ATENCION",
+          "detalle": "[Mahalanobis override] d_max=7.35, 24181 px (10.495%) | Z-score era ATENCION",
           "indices_disponibles": {},
-          "baseline_mean": 0.951,
-          "baseline_std": 1.902,
-          "z_score_termico": -0.44,
+          "baseline_mean": 0.792,
+          "baseline_std": 1.772,
+          "z_score_termico": 0.01,
           "indices_spectral": null,
           "consistencia_temporal": {
             "consecutive_elevated": 3,
@@ -2791,10 +2791,10 @@
           "nhi_stats": {
             "n_hot_pixels_nhi": 0,
             "n_hot_pixels_nhi_strict": 0,
-            "nhi_max": 0.4667,
-            "nhi_swnir_max": 0.3528,
+            "nhi_max": 1.0,
+            "nhi_swnir_max": 1.0,
             "porcentaje_anomalia": 0.0,
-            "pixeles_validos": 593551,
+            "pixeles_validos": 622031,
             "sensor": "landsat",
             "umbral_nhi": 0.25,
             "umbral_brillo": 0.35
@@ -2809,12 +2809,12 @@
           "vrp_calibrado_stats": null,
           "ndsi_aplicado": false,
           "mahalanobis_stats": {
-            "n_anomalous_pixels": 79574,
-            "pct_anomalous": 34.537,
-            "mahalanobis_max": 16.489,
-            "mahalanobis_mean": 3.502,
+            "n_anomalous_pixels": 24181,
+            "pct_anomalous": 10.495,
+            "mahalanobis_max": 7.35,
+            "mahalanobis_mean": 1.955,
             "umbral": 3.0,
-            "n_imagenes_baseline": 6,
+            "n_imagenes_baseline": 7,
             "estado": "ALERTA"
           },
           "mahalanobis_estado": "ALERTA",
@@ -2826,15 +2826,15 @@
           "triple_consenso": false
         }
       },
-      "fecha_nueva": "2026-12-11",
-      "fecha_anterior": "2026-12-03",
+      "fecha_nueva": "2026-12-19",
+      "fecha_anterior": "2026-12-11",
       "confianza": "ALTA",
-      "cambio_termico_pct": 0.11,
-      "cambio_morfologico_pct": 100.0,
-      "max_diff_termico": 172.0,
-      "z_score_termico": -0.44,
-      "baseline_mean": 0.951,
-      "baseline_std": 1.902,
+      "cambio_termico_pct": 0.82,
+      "cambio_morfologico_pct": 74.41,
+      "max_diff_termico": 137.0,
+      "z_score_termico": 0.01,
+      "baseline_mean": 0.792,
+      "baseline_std": 1.772,
       "indices_disponibles": {},
       "indices_spectral": null,
       "consistencia_temporal": {
@@ -2848,10 +2848,10 @@
       "nhi_stats": {
         "n_hot_pixels_nhi": 0,
         "n_hot_pixels_nhi_strict": 0,
-        "nhi_max": 0.4667,
-        "nhi_swnir_max": 0.3528,
+        "nhi_max": 1.0,
+        "nhi_swnir_max": 1.0,
         "porcentaje_anomalia": 0.0,
-        "pixeles_validos": 593551,
+        "pixeles_validos": 622031,
         "sensor": "landsat",
         "umbral_nhi": 0.25,
         "umbral_brillo": 0.35
@@ -2866,12 +2866,12 @@
       "vrp_calibrado_stats": null,
       "ndsi_aplicado": false,
       "mahalanobis_stats": {
-        "n_anomalous_pixels": 79574,
-        "pct_anomalous": 34.537,
-        "mahalanobis_max": 16.489,
-        "mahalanobis_mean": 3.502,
+        "n_anomalous_pixels": 24181,
+        "pct_anomalous": 10.495,
+        "mahalanobis_max": 7.35,
+        "mahalanobis_mean": 1.955,
         "umbral": 3.0,
-        "n_imagenes_baseline": 6,
+        "n_imagenes_baseline": 7,
         "estado": "ALERTA"
       },
       "mahalanobis_estado": "ALERTA",
@@ -2885,9 +2885,9 @@
         "nhi_s2": "NORMAL",
         "nhi_landsat": "NORMAL",
         "nhi_s2_max": 0.1579,
-        "nhi_landsat_max": 0.4667,
+        "nhi_landsat_max": 1.0,
         "fecha_s2": "2026-12-16",
-        "fecha_landsat": "2026-12-11",
+        "fecha_landsat": "2026-12-19",
         "misma_semana": true,
         "triple_confirmacion": false,
         "asimetria_sensor": null,
@@ -2909,10 +2909,10 @@
       "nhi_landsat_stats": {
         "n_hot_pixels_nhi": 0,
         "n_hot_pixels_nhi_strict": 0,
-        "nhi_max": 0.4667,
-        "nhi_swnir_max": 0.3528,
+        "nhi_max": 1.0,
+        "nhi_swnir_max": 1.0,
         "porcentaje_anomalia": 0.0,
-        "pixeles_validos": 593551,
+        "pixeles_validos": 622031,
         "sensor": "landsat",
         "umbral_nhi": 0.25,
         "umbral_brillo": 0.35
@@ -2965,7 +2965,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 6,
+            "consecutive_elevated": 7,
             "consistent": true
           },
           "z_score_estado": "ATENCION",
@@ -3098,7 +3098,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 6,
+        "consecutive_elevated": 7,
         "consistent": true
       },
       "nube_pct": 24.0,
@@ -3652,7 +3652,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 5,
+            "consecutive_elevated": 6,
             "consistent": true
           },
           "z_score_estado": "ATENCION",
@@ -3785,7 +3785,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 5,
+        "consecutive_elevated": 6,
         "consistent": true
       },
       "nube_pct": 37.9,
@@ -3875,12 +3875,12 @@
     },
     "Irruputuncu": {
       "estado": "ALERTA",
-      "detalle": "[LANDSAT] [Mahalanobis override] d_max=11.576, 18765 px (8.145%) | Z-score era ATENCION",
+      "detalle": "[SENTINEL2] [Mahalanobis override] d_max=8.688, 6965 px (3.053%) | Z-score era NORMAL",
       "confirmacion_cruzada": true,
       "por_sensor": {
         "sentinel2": {
           "sensor": "sentinel2",
-          "estado": "ATENCION",
+          "estado": "ALERTA",
           "cambio_termico_pct": 0.0,
           "cambio_morfologico_pct": 0.59,
           "cambio_general_pct": 1.47,
@@ -3891,7 +3891,7 @@
           "fecha_referencia": "mediana de 9 imgs (2026-11-08 a 2026-12-13)",
           "imagenes_en_background": 9,
           "confianza": "ALTA",
-          "detalle": "[Pendiente confirmacion] [Mahalanobis override] d_max=8.688, 6965 px (3.053%) | Z-score era NORMAL",
+          "detalle": "[Mahalanobis override] d_max=8.688, 6965 px (3.053%) | Z-score era NORMAL",
           "indices_disponibles": {
             "NDVI": true,
             "NBR": true,
@@ -3912,8 +3912,8 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 0,
-            "consistent": false
+            "consecutive_elevated": 1,
+            "consistent": true
           },
           "z_score_estado": "NORMAL",
           "nhi_estado": "NORMAL",
@@ -3958,21 +3958,21 @@
         "landsat": {
           "sensor": "landsat",
           "estado": "ALERTA",
-          "cambio_termico_pct": 3.26,
-          "cambio_morfologico_pct": 57.22,
-          "cambio_general_pct": 61.29,
-          "max_diff_termico": 77.0,
+          "cambio_termico_pct": 1.44,
+          "cambio_morfologico_pct": 54.41,
+          "cambio_general_pct": 61.94,
+          "max_diff_termico": 66.0,
           "nube_pct": 0.0,
-          "fecha_nueva": "2026-12-11",
-          "fecha_anterior": "2026-12-03",
-          "fecha_referencia": "mediana de 6 imgs (2026-10-24 a 2026-12-03)",
-          "imagenes_en_background": 6,
+          "fecha_nueva": "2026-12-19",
+          "fecha_anterior": "2026-12-11",
+          "fecha_referencia": "mediana de 7 imgs (2026-10-24 a 2026-12-11)",
+          "imagenes_en_background": 7,
           "confianza": "ALTA",
-          "detalle": "[Mahalanobis override] d_max=11.576, 18765 px (8.145%) | Z-score era ATENCION",
+          "detalle": "[Mahalanobis override] d_max=11.779, 31144 px (13.517%) | Z-score era ATENCION",
           "indices_disponibles": {},
-          "baseline_mean": 3.815,
-          "baseline_std": 2.177,
-          "z_score_termico": -0.25,
+          "baseline_mean": 3.789,
+          "baseline_std": 1.988,
+          "z_score_termico": -1.18,
           "indices_spectral": null,
           "consistencia_temporal": {
             "consecutive_elevated": 4,
@@ -3984,10 +3984,10 @@
           "nhi_stats": {
             "n_hot_pixels_nhi": 0,
             "n_hot_pixels_nhi_strict": 0,
-            "nhi_max": 0.0,
-            "nhi_swnir_max": 0.2403,
+            "nhi_max": 1.0,
+            "nhi_swnir_max": 1.0,
             "porcentaje_anomalia": 0.0,
-            "pixeles_validos": 629346,
+            "pixeles_validos": 632829,
             "sensor": "landsat",
             "umbral_nhi": 0.25,
             "umbral_brillo": 0.35
@@ -4002,12 +4002,12 @@
           "vrp_calibrado_stats": null,
           "ndsi_aplicado": false,
           "mahalanobis_stats": {
-            "n_anomalous_pixels": 18765,
-            "pct_anomalous": 8.145,
-            "mahalanobis_max": 11.576,
-            "mahalanobis_mean": 2.205,
+            "n_anomalous_pixels": 31144,
+            "pct_anomalous": 13.517,
+            "mahalanobis_max": 11.779,
+            "mahalanobis_mean": 2.597,
             "umbral": 3.0,
-            "n_imagenes_baseline": 6,
+            "n_imagenes_baseline": 7,
             "estado": "ALERTA"
           },
           "mahalanobis_estado": "ALERTA",
@@ -4019,34 +4019,48 @@
           "triple_consenso": false
         }
       },
-      "fecha_nueva": "2026-12-11",
-      "fecha_anterior": "2026-12-03",
+      "fecha_nueva": "2026-12-18",
+      "fecha_anterior": "2026-12-13",
       "confianza": "ALTA",
-      "cambio_termico_pct": 3.26,
-      "cambio_morfologico_pct": 57.22,
-      "max_diff_termico": 77.0,
-      "z_score_termico": -0.25,
-      "baseline_mean": 3.815,
-      "baseline_std": 2.177,
-      "indices_disponibles": {},
-      "indices_spectral": null,
+      "cambio_termico_pct": 0.0,
+      "cambio_morfologico_pct": 0.59,
+      "max_diff_termico": 37.0,
+      "z_score_termico": -0.85,
+      "baseline_mean": 1.373,
+      "baseline_std": 1.607,
+      "indices_disponibles": {
+        "NDVI": true,
+        "NBR": true,
+        "SWIR_Anomaly": true
+      },
+      "indices_spectral": {
+        "ndvi_stable": true,
+        "swir_anomaly_confirmed": false,
+        "dnbr_pct": 0.18,
+        "swir_pct": 0.0,
+        "disponibles": [
+          "NDVI",
+          "NBR",
+          "SWIR_Anomaly"
+        ]
+      },
       "consistencia_temporal": {
-        "consecutive_elevated": 4,
+        "consecutive_elevated": 1,
         "consistent": true
       },
-      "nube_pct": 0.0,
-      "z_score_estado": "ATENCION",
+      "nube_pct": 0.7,
+      "z_score_estado": "NORMAL",
       "nhi_estado": "NORMAL",
       "nhi_detalle": "Sin hotspots NHI",
       "nhi_stats": {
         "n_hot_pixels_nhi": 0,
         "n_hot_pixels_nhi_strict": 0,
         "nhi_max": 0.0,
-        "nhi_swnir_max": 0.2403,
+        "nhi_swnir_max": 0.2632,
         "porcentaje_anomalia": 0.0,
-        "pixeles_validos": 629346,
-        "sensor": "landsat",
-        "umbral_nhi": 0.25,
+        "pixeles_validos": 632547,
+        "sensor": "sentinel2",
+        "umbral_nhi": 0.3,
         "umbral_brillo": 0.35
       },
       "vrp_estimado_mw": 0.0,
@@ -4059,17 +4073,17 @@
       "vrp_calibrado_stats": null,
       "ndsi_aplicado": false,
       "mahalanobis_stats": {
-        "n_anomalous_pixels": 18765,
-        "pct_anomalous": 8.145,
-        "mahalanobis_max": 11.576,
-        "mahalanobis_mean": 2.205,
+        "n_anomalous_pixels": 6965,
+        "pct_anomalous": 3.053,
+        "mahalanobis_max": 8.688,
+        "mahalanobis_mean": 1.526,
         "umbral": 3.0,
-        "n_imagenes_baseline": 6,
+        "n_imagenes_baseline": 9,
         "estado": "ALERTA"
       },
       "mahalanobis_estado": "ALERTA",
       "divergencias": [
-        "Z-score: ATENCION",
+        "Z-score: NORMAL",
         "NHI: NORMAL",
         "Mahalanobis: ALERTA"
       ],
@@ -4078,9 +4092,9 @@
         "nhi_s2": "NORMAL",
         "nhi_landsat": "NORMAL",
         "nhi_s2_max": 0.0,
-        "nhi_landsat_max": 0.0,
+        "nhi_landsat_max": 1.0,
         "fecha_s2": "2026-12-18",
-        "fecha_landsat": "2026-12-11",
+        "fecha_landsat": "2026-12-19",
         "misma_semana": true,
         "triple_confirmacion": false,
         "asimetria_sensor": null,
@@ -4102,10 +4116,10 @@
       "nhi_landsat_stats": {
         "n_hot_pixels_nhi": 0,
         "n_hot_pixels_nhi_strict": 0,
-        "nhi_max": 0.0,
-        "nhi_swnir_max": 0.2403,
+        "nhi_max": 1.0,
+        "nhi_swnir_max": 1.0,
         "porcentaje_anomalia": 0.0,
-        "pixeles_validos": 629346,
+        "pixeles_validos": 632829,
         "sensor": "landsat",
         "umbral_nhi": 0.25,
         "umbral_brillo": 0.35
@@ -4115,7 +4129,7 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 87
+        "total_registros": 88
       },
       "zona": "Norte"
     },
@@ -4158,7 +4172,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 5,
+            "consecutive_elevated": 6,
             "consistent": true
           },
           "z_score_estado": "NORMAL",
@@ -4205,16 +4219,16 @@
           "sensor": "landsat",
           "estado": "ALERTA",
           "cambio_termico_pct": 0.0,
-          "cambio_morfologico_pct": 99.97,
-          "cambio_general_pct": 100.0,
-          "max_diff_termico": 221.0,
+          "cambio_morfologico_pct": 78.95,
+          "cambio_general_pct": 86.99,
+          "max_diff_termico": 208.0,
           "nube_pct": 0.0,
-          "fecha_nueva": "2026-12-11",
-          "fecha_anterior": "2026-12-03",
-          "fecha_referencia": "mediana de 6 imgs (2026-10-24 a 2026-12-03)",
-          "imagenes_en_background": 6,
+          "fecha_nueva": "2026-12-19",
+          "fecha_anterior": "2026-12-11",
+          "fecha_referencia": "mediana de 7 imgs (2026-10-24 a 2026-12-11)",
+          "imagenes_en_background": 7,
           "confianza": "ALTA",
-          "detalle": "[Mahalanobis override] d_max=8.843, 114582 px (49.732%) | Z-score era ATENCION",
+          "detalle": "[Mahalanobis override] d_max=6.43, 57775 px (25.076%) | Z-score era ATENCION",
           "indices_disponibles": {},
           "baseline_mean": 0.0,
           "baseline_std": 0.0,
@@ -4230,10 +4244,10 @@
           "nhi_stats": {
             "n_hot_pixels_nhi": 0,
             "n_hot_pixels_nhi_strict": 0,
-            "nhi_max": 0.0566,
-            "nhi_swnir_max": 0.3636,
+            "nhi_max": 1.0,
+            "nhi_swnir_max": 1.0,
             "porcentaje_anomalia": 0.0,
-            "pixeles_validos": 631336,
+            "pixeles_validos": 633630,
             "sensor": "landsat",
             "umbral_nhi": 0.25,
             "umbral_brillo": 0.35
@@ -4248,12 +4262,12 @@
           "vrp_calibrado_stats": null,
           "ndsi_aplicado": false,
           "mahalanobis_stats": {
-            "n_anomalous_pixels": 114582,
-            "pct_anomalous": 49.732,
-            "mahalanobis_max": 8.843,
-            "mahalanobis_mean": 3.313,
+            "n_anomalous_pixels": 57775,
+            "pct_anomalous": 25.076,
+            "mahalanobis_max": 6.43,
+            "mahalanobis_mean": 2.334,
             "umbral": 3.0,
-            "n_imagenes_baseline": 6,
+            "n_imagenes_baseline": 7,
             "estado": "ALERTA"
           },
           "mahalanobis_estado": "ALERTA",
@@ -4291,7 +4305,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 5,
+        "consecutive_elevated": 6,
         "consistent": true
       },
       "nube_pct": 0.3,
@@ -4338,9 +4352,9 @@
         "nhi_s2": "NORMAL",
         "nhi_landsat": "NORMAL",
         "nhi_s2_max": 0.0091,
-        "nhi_landsat_max": 0.0566,
+        "nhi_landsat_max": 1.0,
         "fecha_s2": "2026-12-18",
-        "fecha_landsat": "2026-12-11",
+        "fecha_landsat": "2026-12-19",
         "misma_semana": true,
         "triple_confirmacion": false,
         "asimetria_sensor": null,
@@ -4362,10 +4376,10 @@
       "nhi_landsat_stats": {
         "n_hot_pixels_nhi": 0,
         "n_hot_pixels_nhi_strict": 0,
-        "nhi_max": 0.0566,
-        "nhi_swnir_max": 0.3636,
+        "nhi_max": 1.0,
+        "nhi_swnir_max": 1.0,
         "porcentaje_anomalia": 0.0,
-        "pixeles_validos": 631336,
+        "pixeles_validos": 633630,
         "sensor": "landsat",
         "umbral_nhi": 0.25,
         "umbral_brillo": 0.35
@@ -4375,13 +4389,13 @@
         "alertas_7d": 0,
         "alertas_30d": 3,
         "ultima_alerta": "2026-12-08",
-        "total_registros": 138
+        "total_registros": 139
       },
       "mirova": {
         "disponible": true,
         "registros_recientes": 8,
         "vrp_max_reciente": 0.35,
-        "vrp_promedio_reciente": 0.21,
+        "vrp_promedio_reciente": 0.23,
         "ultimo_registro": "2026-01-13 18:12:00"
       },
       "zona": "Norte"
@@ -4425,7 +4439,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 3,
+            "consecutive_elevated": 4,
             "consistent": true
           },
           "z_score_estado": "NORMAL",
@@ -4500,7 +4514,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 3,
+        "consecutive_elevated": 4,
         "consistent": true
       },
       "nube_pct": 0.4,
@@ -4610,7 +4624,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 6,
+            "consecutive_elevated": 7,
             "consistent": true
           },
           "z_score_estado": "NORMAL",
@@ -4743,7 +4757,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 6,
+        "consecutive_elevated": 7,
         "consistent": true
       },
       "nube_pct": 2.4,
@@ -4827,7 +4841,7 @@
         "alertas_7d": 0,
         "alertas_30d": 1,
         "ultima_alerta": "2026-11-23",
-        "total_registros": 145
+        "total_registros": 146
       },
       "zona": "Centro"
     },
@@ -5083,7 +5097,7 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 111
+        "total_registros": 112
       },
       "zona": "Sur"
     },
@@ -5343,13 +5357,13 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 94
+        "total_registros": 95
       },
       "mirova": {
         "disponible": true,
-        "registros_recientes": 5,
-        "vrp_max_reciente": 0.25,
-        "vrp_promedio_reciente": 0.2,
+        "registros_recientes": 6,
+        "vrp_max_reciente": 0.38,
+        "vrp_promedio_reciente": 0.26,
         "ultimo_registro": "2026-01-11 05:00:01"
       },
       "zona": "Norte"
@@ -5570,8 +5584,8 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 10,
-            "consistent": true
+            "consecutive_elevated": 0,
+            "consistent": false
           },
           "z_score_estado": "NORMAL",
           "nhi_estado": "NORMAL",
@@ -5699,8 +5713,8 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 10,
-        "consistent": true
+        "consecutive_elevated": 0,
+        "consistent": false
       },
       "nube_pct": 7.1,
       "z_score_estado": "NORMAL",
@@ -5779,7 +5793,7 @@
         "alertas_7d": 1,
         "alertas_30d": 7,
         "ultima_alerta": "2026-12-15",
-        "total_registros": 107
+        "total_registros": 108
       },
       "mirova": {
         "disponible": true,
@@ -5829,7 +5843,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 6,
+            "consecutive_elevated": 7,
             "consistent": true
           },
           "z_score_estado": "NORMAL",
@@ -5962,7 +5976,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 6,
+        "consecutive_elevated": 7,
         "consistent": true
       },
       "nube_pct": 28.5,
@@ -6046,7 +6060,7 @@
         "alertas_7d": 1,
         "alertas_30d": 1,
         "ultima_alerta": "2026-12-13",
-        "total_registros": 114
+        "total_registros": 115
       },
       "zona": "Sur"
     },
@@ -6552,7 +6566,7 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 87
+        "total_registros": 88
       },
       "zona": "Austral"
     },
@@ -7026,7 +7040,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 1,
+            "consecutive_elevated": 2,
             "consistent": true
           },
           "z_score_estado": "ATENCION",
@@ -7101,7 +7115,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 1,
+        "consecutive_elevated": 2,
         "consistent": true
       },
       "nube_pct": 18.4,
@@ -7211,7 +7225,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 5,
+            "consecutive_elevated": 6,
             "consistent": true
           },
           "z_score_estado": "ATENCION",
@@ -7344,7 +7358,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 5,
+        "consecutive_elevated": 6,
         "consistent": true
       },
       "nube_pct": 65.1,
@@ -7428,7 +7442,7 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 107
+        "total_registros": 108
       },
       "zona": "Austral"
     },
@@ -7471,7 +7485,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 5,
+            "consecutive_elevated": 6,
             "consistent": true
           },
           "z_score_estado": "ATENCION",
@@ -7604,7 +7618,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 5,
+        "consecutive_elevated": 6,
         "consistent": true
       },
       "nube_pct": 33.9,
@@ -7731,7 +7745,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 3,
+            "consecutive_elevated": 4,
             "consistent": true
           },
           "z_score_estado": "ATENCION",
@@ -7864,7 +7878,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 3,
+        "consecutive_elevated": 4,
         "consistent": true
       },
       "nube_pct": 0.0,
@@ -7948,7 +7962,7 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 140
+        "total_registros": 141
       },
       "zona": "Centro"
     },
@@ -8389,11 +8403,11 @@
         "umbral_brillo": 0.35
       },
       "nhi": {
-        "estado": "AMARILLO",
-        "alertas_7d": 0,
-        "alertas_30d": 5,
-        "ultima_alerta": "2026-12-03",
-        "total_registros": 120
+        "estado": "ROJO",
+        "alertas_7d": 1,
+        "alertas_30d": 6,
+        "ultima_alerta": "2026-12-18",
+        "total_registros": 121
       },
       "mirova": {
         "disponible": true,
@@ -8821,7 +8835,7 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 92
+        "total_registros": 93
       },
       "zona": "Norte"
     },
@@ -8864,7 +8878,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 5,
+            "consecutive_elevated": 6,
             "consistent": true
           },
           "z_score_estado": "ATENCION",
@@ -8993,7 +9007,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 5,
+        "consecutive_elevated": 6,
         "consistent": true
       },
       "nube_pct": 53.2,
@@ -9077,13 +9091,13 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 105
+        "total_registros": 106
       },
       "zona": "Austral"
     },
     "Parinacota": {
       "estado": "ALERTA",
-      "detalle": "[LANDSAT] [Mahalanobis override] d_max=14.943, 92121 px (39.983%) | Z-score era ATENCION",
+      "detalle": "[LANDSAT] [Mahalanobis override] d_max=8.008, 46060 px (19.991%) | Z-score era ATENCION",
       "confirmacion_cruzada": false,
       "por_sensor": {
         "sentinel2": {
@@ -9166,21 +9180,21 @@
         "landsat": {
           "sensor": "landsat",
           "estado": "ALERTA",
-          "cambio_termico_pct": 0.0,
-          "cambio_morfologico_pct": 100.0,
-          "cambio_general_pct": 100.0,
-          "max_diff_termico": 228.0,
+          "cambio_termico_pct": 3.83,
+          "cambio_morfologico_pct": 98.32,
+          "cambio_general_pct": 99.45,
+          "max_diff_termico": 171.0,
           "nube_pct": 0.0,
-          "fecha_nueva": "2026-12-11",
-          "fecha_anterior": "2026-12-10",
-          "fecha_referencia": "mediana de 10 imgs (2026-10-23 a 2026-12-10)",
+          "fecha_nueva": "2026-12-19",
+          "fecha_anterior": "2026-12-11",
+          "fecha_referencia": "mediana de 10 imgs (2026-10-24 a 2026-12-11)",
           "imagenes_en_background": 10,
           "confianza": "ALTA",
-          "detalle": "[Mahalanobis override] d_max=14.943, 92121 px (39.983%) | Z-score era ATENCION",
+          "detalle": "[Mahalanobis override] d_max=8.008, 46060 px (19.991%) | Z-score era ATENCION",
           "indices_disponibles": {},
           "baseline_mean": 1.704,
           "baseline_std": 2.86,
-          "z_score_termico": -0.6,
+          "z_score_termico": 0.74,
           "indices_spectral": null,
           "consistencia_temporal": {
             "consecutive_elevated": 10,
@@ -9192,8 +9206,8 @@
           "nhi_stats": {
             "n_hot_pixels_nhi": 0,
             "n_hot_pixels_nhi_strict": 0,
-            "nhi_max": 0.1667,
-            "nhi_swnir_max": 0.2537,
+            "nhi_max": 1.0,
+            "nhi_swnir_max": 1.0,
             "porcentaje_anomalia": 0.0,
             "pixeles_validos": 640000,
             "sensor": "landsat",
@@ -9210,10 +9224,10 @@
           "vrp_calibrado_stats": null,
           "ndsi_aplicado": false,
           "mahalanobis_stats": {
-            "n_anomalous_pixels": 92121,
-            "pct_anomalous": 39.983,
-            "mahalanobis_max": 14.943,
-            "mahalanobis_mean": 3.671,
+            "n_anomalous_pixels": 46060,
+            "pct_anomalous": 19.991,
+            "mahalanobis_max": 8.008,
+            "mahalanobis_mean": 2.582,
             "umbral": 3.0,
             "n_imagenes_baseline": 10,
             "estado": "ALERTA"
@@ -9227,13 +9241,13 @@
           "triple_consenso": false
         }
       },
-      "fecha_nueva": "2026-12-11",
-      "fecha_anterior": "2026-12-10",
+      "fecha_nueva": "2026-12-19",
+      "fecha_anterior": "2026-12-11",
       "confianza": "ALTA",
-      "cambio_termico_pct": 0.0,
-      "cambio_morfologico_pct": 100.0,
-      "max_diff_termico": 228.0,
-      "z_score_termico": -0.6,
+      "cambio_termico_pct": 3.83,
+      "cambio_morfologico_pct": 98.32,
+      "max_diff_termico": 171.0,
+      "z_score_termico": 0.74,
       "baseline_mean": 1.704,
       "baseline_std": 2.86,
       "indices_disponibles": {},
@@ -9249,8 +9263,8 @@
       "nhi_stats": {
         "n_hot_pixels_nhi": 0,
         "n_hot_pixels_nhi_strict": 0,
-        "nhi_max": 0.1667,
-        "nhi_swnir_max": 0.2537,
+        "nhi_max": 1.0,
+        "nhi_swnir_max": 1.0,
         "porcentaje_anomalia": 0.0,
         "pixeles_validos": 640000,
         "sensor": "landsat",
@@ -9267,10 +9281,10 @@
       "vrp_calibrado_stats": null,
       "ndsi_aplicado": false,
       "mahalanobis_stats": {
-        "n_anomalous_pixels": 92121,
-        "pct_anomalous": 39.983,
-        "mahalanobis_max": 14.943,
-        "mahalanobis_mean": 3.671,
+        "n_anomalous_pixels": 46060,
+        "pct_anomalous": 19.991,
+        "mahalanobis_max": 8.008,
+        "mahalanobis_mean": 2.582,
         "umbral": 3.0,
         "n_imagenes_baseline": 10,
         "estado": "ALERTA"
@@ -9286,9 +9300,9 @@
         "nhi_s2": "NORMAL",
         "nhi_landsat": "NORMAL",
         "nhi_s2_max": 0.1667,
-        "nhi_landsat_max": 0.1667,
+        "nhi_landsat_max": 1.0,
         "fecha_s2": "2026-12-16",
-        "fecha_landsat": "2026-12-11",
+        "fecha_landsat": "2026-12-19",
         "misma_semana": true,
         "triple_confirmacion": false,
         "asimetria_sensor": null,
@@ -9310,8 +9324,8 @@
       "nhi_landsat_stats": {
         "n_hot_pixels_nhi": 0,
         "n_hot_pixels_nhi_strict": 0,
-        "nhi_max": 0.1667,
-        "nhi_swnir_max": 0.2537,
+        "nhi_max": 1.0,
+        "nhi_swnir_max": 1.0,
         "porcentaje_anomalia": 0.0,
         "pixeles_validos": 640000,
         "sensor": "landsat",
@@ -9328,13 +9342,13 @@
       "zona": "Norte"
     },
     "Planchon-Peteroa": {
-      "estado": "ATENCION",
-      "detalle": "[SENTINEL2] [Pendiente confirmacion] [Mahalanobis override] d_max=6.801, 11979 px (6.811%) | Z-score era NORMAL",
+      "estado": "ALERTA",
+      "detalle": "[SENTINEL2] [Mahalanobis override] d_max=6.801, 11979 px (6.811%) | Z-score era NORMAL",
       "confirmacion_cruzada": false,
       "por_sensor": {
         "sentinel2": {
           "sensor": "sentinel2",
-          "estado": "ATENCION",
+          "estado": "ALERTA",
           "cambio_termico_pct": 3.67,
           "cambio_morfologico_pct": 66.3,
           "cambio_general_pct": 76.57,
@@ -9345,7 +9359,7 @@
           "fecha_referencia": "mediana de 10 imgs (2026-11-27 a 2026-12-17)",
           "imagenes_en_background": 10,
           "confianza": "MEDIA",
-          "detalle": "[Pendiente confirmacion] [Mahalanobis override] d_max=6.801, 11979 px (6.811%) | Z-score era NORMAL",
+          "detalle": "[Mahalanobis override] d_max=6.801, 11979 px (6.811%) | Z-score era NORMAL",
           "indices_disponibles": {
             "NDVI": true,
             "NBR": true,
@@ -9366,8 +9380,8 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 0,
-            "consistent": false
+            "consecutive_elevated": 1,
+            "consistent": true
           },
           "z_score_estado": "NORMAL",
           "nhi_estado": "NORMAL",
@@ -9499,8 +9513,8 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 0,
-        "consistent": false
+        "consecutive_elevated": 1,
+        "consistent": true
       },
       "nube_pct": 23.7,
       "z_score_estado": "NORMAL",
@@ -9583,7 +9597,7 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 146
+        "total_registros": 147
       },
       "mirova": {
         "disponible": true,
@@ -10085,7 +10099,7 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 110
+        "total_registros": 111
       },
       "zona": "Sur"
     },
@@ -10128,7 +10142,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 2,
+            "consecutive_elevated": 3,
             "consistent": true
           },
           "z_score_estado": "NORMAL",
@@ -10257,7 +10271,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 2,
+        "consecutive_elevated": 3,
         "consistent": true
       },
       "nube_pct": 67.6,
@@ -10341,7 +10355,7 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 141
+        "total_registros": 142
       },
       "zona": "Centro"
     },
@@ -10601,7 +10615,7 @@
         "alertas_7d": 0,
         "alertas_30d": 1,
         "ultima_alerta": "2026-12-04",
-        "total_registros": 94
+        "total_registros": 95
       },
       "zona": "Norte"
     },
@@ -10861,13 +10875,13 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 108
+        "total_registros": 109
       },
       "zona": "Sur"
     },
     "Taapaca": {
       "estado": "ALERTA",
-      "detalle": "Confirmado por Sentinel-2 + Landsat — [SENTINEL2] [Mahalanobis override] d_max=5.645, 2505 px (1.118%) | Z-score era NORMAL",
+      "detalle": "[LANDSAT] [Mahalanobis override] d_max=7.397, 74175 px (32.194%) | Z-score era NORMAL",
       "confirmacion_cruzada": true,
       "por_sensor": {
         "sentinel2": {
@@ -10949,22 +10963,22 @@
         },
         "landsat": {
           "sensor": "landsat",
-          "estado": "ATENCION",
-          "cambio_termico_pct": 6.07,
-          "cambio_morfologico_pct": 32.4,
-          "cambio_general_pct": 39.78,
-          "max_diff_termico": 106.0,
+          "estado": "ALERTA",
+          "cambio_termico_pct": 3.46,
+          "cambio_morfologico_pct": 33.74,
+          "cambio_general_pct": 53.43,
+          "max_diff_termico": 113.0,
           "nube_pct": 0.0,
-          "fecha_nueva": "2026-12-10",
-          "fecha_anterior": "2026-12-02",
-          "fecha_referencia": "mediana de 6 imgs (2026-10-23 a 2026-12-02)",
-          "imagenes_en_background": 6,
+          "fecha_nueva": "2026-12-18",
+          "fecha_anterior": "2026-12-10",
+          "fecha_referencia": "mediana de 7 imgs (2026-10-23 a 2026-12-10)",
+          "imagenes_en_background": 7,
           "confianza": "ALTA",
-          "detalle": "[Mahalanobis override] d_max=4.541, 4034 px (1.751%) | Z-score era NORMAL",
+          "detalle": "[Mahalanobis override] d_max=7.397, 74175 px (32.194%) | Z-score era NORMAL",
           "indices_disponibles": {},
-          "baseline_mean": 1.936,
-          "baseline_std": 2.986,
-          "z_score_termico": 1.38,
+          "baseline_mean": 1.873,
+          "baseline_std": 2.73,
+          "z_score_termico": 0.58,
           "indices_spectral": null,
           "consistencia_temporal": {
             "consecutive_elevated": 4,
@@ -10976,10 +10990,10 @@
           "nhi_stats": {
             "n_hot_pixels_nhi": 0,
             "n_hot_pixels_nhi_strict": 0,
-            "nhi_max": 1.0,
-            "nhi_swnir_max": 1.0,
+            "nhi_max": 0.0521,
+            "nhi_swnir_max": 0.5937,
             "porcentaje_anomalia": 0.0,
-            "pixeles_validos": 637036,
+            "pixeles_validos": 601945,
             "sensor": "landsat",
             "umbral_nhi": 0.25,
             "umbral_brillo": 0.35
@@ -10994,65 +11008,51 @@
           "vrp_calibrado_stats": null,
           "ndsi_aplicado": false,
           "mahalanobis_stats": {
-            "n_anomalous_pixels": 4034,
-            "pct_anomalous": 1.751,
-            "mahalanobis_max": 4.541,
-            "mahalanobis_mean": 1.85,
+            "n_anomalous_pixels": 74175,
+            "pct_anomalous": 32.194,
+            "mahalanobis_max": 7.397,
+            "mahalanobis_mean": 2.768,
             "umbral": 3.0,
-            "n_imagenes_baseline": 6,
-            "estado": "ATENCION"
+            "n_imagenes_baseline": 7,
+            "estado": "ALERTA"
           },
-          "mahalanobis_estado": "ATENCION",
+          "mahalanobis_estado": "ALERTA",
           "divergencias": [
             "Z-score: NORMAL",
             "NHI: NORMAL",
-            "Mahalanobis: ATENCION"
+            "Mahalanobis: ALERTA"
           ],
           "triple_consenso": false
         }
       },
-      "fecha_nueva": "2026-12-16",
-      "fecha_anterior": "2026-12-11",
+      "fecha_nueva": "2026-12-18",
+      "fecha_anterior": "2026-12-10",
       "confianza": "ALTA",
-      "cambio_termico_pct": 0.88,
-      "cambio_morfologico_pct": 4.05,
-      "max_diff_termico": 87.0,
-      "z_score_termico": -1.2,
-      "baseline_mean": 3.486,
-      "baseline_std": 2.182,
-      "indices_disponibles": {
-        "NDVI": true,
-        "NBR": true,
-        "SWIR_Anomaly": true
-      },
-      "indices_spectral": {
-        "ndvi_stable": true,
-        "swir_anomaly_confirmed": false,
-        "dnbr_pct": 0.67,
-        "swir_pct": 0.0,
-        "disponibles": [
-          "NDVI",
-          "NBR",
-          "SWIR_Anomaly"
-        ]
-      },
+      "cambio_termico_pct": 3.46,
+      "cambio_morfologico_pct": 33.74,
+      "max_diff_termico": 113.0,
+      "z_score_termico": 0.58,
+      "baseline_mean": 1.873,
+      "baseline_std": 2.73,
+      "indices_disponibles": {},
+      "indices_spectral": null,
       "consistencia_temporal": {
-        "consecutive_elevated": 10,
+        "consecutive_elevated": 4,
         "consistent": true
       },
-      "nube_pct": 2.6,
+      "nube_pct": 0.0,
       "z_score_estado": "NORMAL",
       "nhi_estado": "NORMAL",
       "nhi_detalle": "Sin hotspots NHI",
       "nhi_stats": {
         "n_hot_pixels_nhi": 0,
         "n_hot_pixels_nhi_strict": 0,
-        "nhi_max": 0.0501,
-        "nhi_swnir_max": 0.7963,
+        "nhi_max": 0.0521,
+        "nhi_swnir_max": 0.5937,
         "porcentaje_anomalia": 0.0,
-        "pixeles_validos": 632043,
-        "sensor": "sentinel2",
-        "umbral_nhi": 0.3,
+        "pixeles_validos": 601945,
+        "sensor": "landsat",
+        "umbral_nhi": 0.25,
         "umbral_brillo": 0.35
       },
       "vrp_estimado_mw": 0.0,
@@ -11065,28 +11065,28 @@
       "vrp_calibrado_stats": null,
       "ndsi_aplicado": false,
       "mahalanobis_stats": {
-        "n_anomalous_pixels": 2505,
-        "pct_anomalous": 1.118,
-        "mahalanobis_max": 5.645,
-        "mahalanobis_mean": 1.473,
+        "n_anomalous_pixels": 74175,
+        "pct_anomalous": 32.194,
+        "mahalanobis_max": 7.397,
+        "mahalanobis_mean": 2.768,
         "umbral": 3.0,
-        "n_imagenes_baseline": 10,
-        "estado": "ATENCION"
+        "n_imagenes_baseline": 7,
+        "estado": "ALERTA"
       },
-      "mahalanobis_estado": "ATENCION",
+      "mahalanobis_estado": "ALERTA",
       "divergencias": [
         "Z-score: NORMAL",
         "NHI: NORMAL",
-        "Mahalanobis: ATENCION"
+        "Mahalanobis: ALERTA"
       ],
       "triple_consenso": false,
       "cross_validacion_nhi": {
         "nhi_s2": "NORMAL",
         "nhi_landsat": "NORMAL",
         "nhi_s2_max": 0.0501,
-        "nhi_landsat_max": 1.0,
+        "nhi_landsat_max": 0.0521,
         "fecha_s2": "2026-12-16",
-        "fecha_landsat": "2026-12-10",
+        "fecha_landsat": "2026-12-18",
         "misma_semana": true,
         "triple_confirmacion": false,
         "asimetria_sensor": null,
@@ -11108,10 +11108,10 @@
       "nhi_landsat_stats": {
         "n_hot_pixels_nhi": 0,
         "n_hot_pixels_nhi_strict": 0,
-        "nhi_max": 1.0,
-        "nhi_swnir_max": 1.0,
+        "nhi_max": 0.0521,
+        "nhi_swnir_max": 0.5937,
         "porcentaje_anomalia": 0.0,
-        "pixeles_validos": 637036,
+        "pixeles_validos": 601945,
         "sensor": "landsat",
         "umbral_nhi": 0.25,
         "umbral_brillo": 0.35
@@ -11164,7 +11164,7 @@
             ]
           },
           "consistencia_temporal": {
-            "consecutive_elevated": 5,
+            "consecutive_elevated": 6,
             "consistent": true
           },
           "z_score_estado": "NORMAL",
@@ -11293,7 +11293,7 @@
         ]
       },
       "consistencia_temporal": {
-        "consecutive_elevated": 5,
+        "consecutive_elevated": 6,
         "consistent": true
       },
       "nube_pct": 43.4,
@@ -11373,11 +11373,11 @@
         "umbral_brillo": 0.35
       },
       "nhi": {
-        "estado": "AMARILLO",
-        "alertas_7d": 0,
-        "alertas_30d": 2,
-        "ultima_alerta": "2026-12-03",
-        "total_registros": 138
+        "estado": "ROJO",
+        "alertas_7d": 1,
+        "alertas_30d": 3,
+        "ultima_alerta": "2026-12-18",
+        "total_registros": 139
       },
       "zona": "Centro"
     },
@@ -11637,7 +11637,7 @@
         "alertas_7d": 1,
         "alertas_30d": 5,
         "ultima_alerta": "2026-12-15",
-        "total_registros": 135
+        "total_registros": 136
       },
       "zona": "Centro"
     },
@@ -11804,13 +11804,13 @@
         "alertas_7d": 0,
         "alertas_30d": 0,
         "ultima_alerta": null,
-        "total_registros": 149
+        "total_registros": 150
       },
       "mirova": {
         "disponible": true,
-        "registros_recientes": 6,
+        "registros_recientes": 8,
         "vrp_max_reciente": 1.56,
-        "vrp_promedio_reciente": 0.41,
+        "vrp_promedio_reciente": 0.34,
         "ultimo_registro": "2026-02-12 06:24:00"
       },
       "zona": "Centro"
@@ -12057,7 +12057,7 @@
         "alertas_7d": 0,
         "alertas_30d": 5,
         "ultima_alerta": "2026-12-10",
-        "total_registros": 110
+        "total_registros": 111
       },
       "mirova": {
         "disponible": true,
@@ -12331,24 +12331,24 @@
   },
   "resumen": {
     "NORMAL": 3,
-    "ATENCION": 12,
-    "ALERTA": 36,
+    "ATENCION": 10,
+    "ALERTA": 38,
     "NUBLADO": 0,
     "SIN_DATOS": 0,
     "ERROR": 0
   },
   "diagnostico": {
-    "alerta_pct": 70.6,
+    "alerta_pct": 74.5,
     "entidades_analizadas": 51,
-    "cambio_morfologico_mediana_pct": 76.7,
-    "mediciones_morfologico_saturado": 15,
+    "cambio_morfologico_mediana_pct": 75.6,
+    "mediciones_morfologico_saturado": 12,
     "umbral_alerta_pct": 25.0,
     "umbral_morfologico_mediana_pct": 40.0,
     "calibracion_sospechosa": true,
     "motivos": [
-      "70.6% de las entidades en ALERTA (36 de 51): por encima de 25% el estado deja de ordenar cual merece segunda mirada",
-      "cambio_morfologico_pct mediano de 76.7%: un volcan tipico no cambia esa fraccion de su superficie entre dos pasadas, asi que la magnitud medida no es morfologia",
-      "15 mediciones con cambio_morfologico_pct >= 99.9%, o sea la escena entera marcada como cambiada"
+      "74.5% de las entidades en ALERTA (38 de 51): por encima de 25% el estado deja de ordenar cual merece segunda mirada",
+      "cambio_morfologico_pct mediano de 75.6%: un volcan tipico no cambia esa fraccion de su superficie entre dos pasadas, asi que la magnitud medida no es morfologia",
+      "12 mediciones con cambio_morfologico_pct >= 99.9%, o sea la escena entera marcada como cambiada"
     ]
   }
 }
