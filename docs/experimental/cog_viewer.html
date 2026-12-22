@@ -164,8 +164,12 @@ let itemActual = null;
 
 // ─── Init mapa ───────────────────────────────────────────────────────────────
 map = L.map('map').setView([-33, -70], 5);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 18
+// Fondo Esri Dark Gray (sin clave): CARTO exige API key desde dic-2026.
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap', maxZoom: 16
+}).addTo(map);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 16, pane: 'overlayPane'
 }).addTo(map);
 
 // ─── Poblar selector de volcanes ─────────────────────────────────────────────
