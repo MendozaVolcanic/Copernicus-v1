@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 import change_analysis as ca
-from tests.casos_detector import TERRENO, Caso, aislar, caso_landsat, guardar
+from tests.casos_detector import FIX, TERRENO, Caso, aislar, caso_landsat, guardar
 import mascara_nube
 from mascara_nube import leer_scl, mascara_s2
 from scripts.bajar_scl import componer, pendientes
@@ -180,3 +180,20 @@ def test_landsat_sin_mascara_no_dice_confianza_alta(monkeypatch, tmp_path):
     r = caso_landsat(monkeypatch, tmp_path, "Villarrica", "2026-12-21")
     assert r["confianza"] == "BAJA" and r["nube_fuente"] == "ninguna"
     assert r["nube_pct"] is None      # 0 % diría que está despejado
+
+
+def test_foco_landsat_bajo_nube_delgada_avisa(monkeypatch, tmp_path):
+    """Chillán 2026-12-04: foco y penacho visibles, y la QA marca nube en toda la escena."""
+    r = caso_landsat(monkeypatch, tmp_path, "Nevados de Chillan", "2026-12-04")
+    assert r["nube_pct"] == 100 and r["foco"] is not None
+    assert r["estado"] == "ATENCION"
+
+
+def test_titular_nombra_el_foco_landsat(monkeypatch, tmp_path):
+    d = caso_landsat(monkeypatch, tmp_path, "Nevados de Chillan", "2026-12-04", combinado=True)["detalle"]
+    assert d.startswith("Foco") and "Landsat del 2026-12-04" in d and d.lower().count("foco") == 1
+
+
+def test_borde_de_nube_landsat_no_es_foco():
+    swir = ca.cargar_imagen(str(FIX / "Villarrica_2026-12-21_SWIR_borde.png"))
+    assert ca.buscar_foco(swir, 6.25, "landsat") is None

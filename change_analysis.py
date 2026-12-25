@@ -100,7 +100,8 @@ NHI_VALOR_UMBRAL = 0.30               # Solo "hot" si NHI > 0.30 (no solo > 0)
 NHI_VALOR_UMBRAL_STRICT = 0.20        # Para SWNIR el criterio strict
 # Adicionalmente, exigir que el pixel hot tenga brillo SWIR significativo
 NHI_BRILLO_MIN_SWIR = 0.35            # R (B12 normalizado) > 0.35 → señal real, no shadow
-FOCO_SATURADO_MIN_M2 = 200.0           # Medio pixel nativo S2 con B12 en el tope
+# Area minima con SWIR2 en el tope para hablar de foco: medio pixel nativo
+FOCO_SATURADO_MIN_M2 = {'sentinel2': 200.0, 'landsat': 450.0}
 A_PIXEL_S2_SWIR_M2 = 400.0            # Sentinel-2 SWIR nativo es 20m → 20*20 = 400 m²
 VRP_COEF_WOOSTER = 18.9               # Coppola 2016/2023 (Wooster 2003)
 
@@ -710,16 +711,21 @@ def area_pixel_png(volcan, ancho=800):
     return (_VOLCANES_CFG[volcan]["buffer_km"] * 2000.0 / ancho) ** 2
 
 
-def buscar_foco(termica, area_px_m2):
+def buscar_foco(termica, area_px_m2, sensor='sentinel2'):
     """Mayor grupo contiguo de pixeles calientes con nucleo saturado, o None.
 
     Un foco emite tanto en B12 que llena el canal mientras B11 queda bajo. La nube
     y el terreno claro reflejan en las dos bandas: en 346 escenas de noviembre y
     diciembre de 2026 ninguno llego al tope (maximo 0,98) y todo foco real si.
+
+    `termica` es ThermalFalseColor en Sentinel-2 y SWIR en Landsat (SWIR2, SWIR1, rojo).
+    Se busca sin mascara de nube: la QA de Landsat marca como nube focos que se ven a
+    traves de nube delgada (Nevados de Chillan 2026-12-04).
     """
     t = termica.astype(np.float32) / 255.0
     r, g = t[..., 0], t[..., 1]
-    caliente = ((r - g) / np.maximum(r + g, 1e-6) > NHI_VALOR_UMBRAL) & (r > NHI_BRILLO_MIN_SWIR)
+    umbral = NHI_VALOR_UMBRAL if sensor == 'sentinel2' else NHI_VALOR_UMBRAL_LANDSAT
+    caliente = ((r - g) / np.maximum(r + g, 1e-6) > umbral) & (r > NHI_BRILLO_MIN_SWIR)
     nucleo = caliente & (termica[..., 0] == 255)
     alto, ancho = caliente.shape
     vistos = np.zeros_like(caliente)
@@ -738,7 +744,7 @@ def buscar_foco(termica, area_px_m2):
                         vistos[v, h] = True
                         cola.append((v, h))
         saturada = sum(bool(nucleo[p]) for p in grupo) * area_px_m2
-        if saturada < FOCO_SATURADO_MIN_M2 or (mejor and len(grupo) <= mejor[0]):
+        if saturada < FOCO_SATURADO_MIN_M2[sensor] or (mejor and len(grupo) <= mejor[0]):
             continue
         fila, columna = np.mean(grupo, axis=0)
         mejor = (len(grupo), {
@@ -1025,8 +1031,12 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
 
     # El foco se busca antes de descartar la escena: puede verse en un claro.
     foco = None
-    if sensor == "sentinel2" and volcan in _VOLCANES_CFG:
-        foco = buscar_foco(img_nueva, area_pixel_png(volcan, img_nueva.shape[1]))
+    img_foco = img_nueva
+    if sensor == "landsat":
+        ruta_swir = os.path.join(base_dir, volcan, f"{fecha_nueva}_SWIR.png")
+        img_foco = cargar_imagen(ruta_swir) if os.path.exists(ruta_swir) else None
+    if img_foco is not None and volcan in _VOLCANES_CFG:
+        foco = buscar_foco(img_foco, area_pixel_png(volcan, img_foco.shape[1]), sensor)
 
     # Verificar cobertura mínima
     def sin_comparar(estado, detalle):
@@ -1387,11 +1397,17 @@ def analizar_volcan_multisensor(volcan):
             detalle_combinado
         )
 
-    # El titular parte por el foco, con su fecha: el estado puede venir de otro satelite.
-    foco = r_s2.get('foco')
-    if foco:
-        detalle_combinado = detalle_combinado.replace(f"{texto_foco(foco)}. ", "")
-        detalle_combinado = f"{texto_foco(foco)} en Sentinel-2 del {fecha_s2}. {detalle_combinado}"
+    # El titular parte por el foco mas reciente, con su fecha: el estado puede
+    # venir de otro satelite.
+    foco = None
+    con_foco = [r for r in (r_l8, r_s2) if r.get('foco')]
+    if con_foco:
+        r_foco = max(con_foco, key=lambda r: r.get('fecha_nueva') or '')
+        foco = r_foco['foco']
+        satelite = {'sentinel2': 'Sentinel-2', 'landsat': 'Landsat'}[r_foco['sensor']]
+        for r in con_foco:
+            detalle_combinado = detalle_combinado.replace(f"{texto_foco(r['foco'])}. ", "")
+        detalle_combinado = f"{texto_foco(foco)} en {satelite} del {r_foco['fecha_nueva']}. {detalle_combinado}"
 
     return {
         "foco": foco,
