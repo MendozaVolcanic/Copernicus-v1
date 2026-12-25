@@ -339,7 +339,7 @@ fecha,tipo,cobertura_nubosa,sensor,ruta_archivo,tamano_mb
 
 ### **Copernicus Processing Units (PU) — el free tier ALCANZA**
 
-> ✅ **No se requiere plan de pago.** El free tier de CDSE/Sentinel Hub entrega **~30.000 PU/mes sin tarjeta de crédito**, y la arquitectura watcher (ver más abajo) mantiene el consumo estacionario en **~3-4k PU/mes** — un margen de ~8-10×. Hay además **failover multi-cuenta** (`SH_CLIENT_ID/_2/_3`) que rota a una cuenta backup si una se agota antes del reset mensual.
+> ✅ **No se requiere plan de pago.** El free tier de CDSE/Sentinel Hub entrega **10.000 PU/mes por cuenta, sin tarjeta de crédito** (corregido el 2026-12-25; antes decía 30.000), y la arquitectura watcher (ver más abajo) mantiene el consumo estacionario en **~3-4k PU/mes** — un margen de ~8-10×. Hay además **failover multi-cuenta** (`SH_CLIENT_ID/_2/_3`) que rota a una cuenta backup si una se agota antes del reset mensual.
 
 **Consumo por imagen (render real, Process API):**
 * RGB (800×800px): ~50 PU
@@ -347,7 +347,7 @@ fecha,tipo,cobertura_nubosa,sensor,ruta_archivo,tamano_mb
 * Solo se renderiza cuando el watcher OData detecta un producto L2A nuevo (gate `has_new=true`), no en cada cron.
 
 **Consumo mensual real (con watcher):**
-* **~3-4k PU/mes** medido — muy por debajo del free tier de 30k.
+* **~270 PU/día** estimado en diciembre de 2026: unas 8.000 al mes, cerca del tope de 10.000. Mirar el saldo antes de un re-render.
 * La detección de imágenes nuevas cuesta **$0 PU** (OData Catalogue, gratis, sin token). Detalle en la sección «Detección event-driven» más abajo.
 * Reset de cuota: día 1 de cada mes. Si una cuenta se agota antes, el failover rota a la backup.
 
@@ -388,7 +388,7 @@ CDSE expone **dos catálogos distintos**, y la clave de eficiencia está en usar
 * Latencia paso → L2A: mediana **4.7h**, P95 11.7h, bimodal (picos 18-20 UTC y 01-02 UTC)
 
 **Cuota CDSE Sentinel Hub:**
-* Free tier 30k PU/mes, sin tarjeta
+* Free tier 10k PU/mes por cuenta, sin tarjeta
 * Consumo estacionario con watcher: **~3k PU/mes** (margen 10×)
 * Resets el 1 de cada mes; switch a cuenta backup si se agota
 

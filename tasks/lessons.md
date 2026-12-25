@@ -31,7 +31,7 @@ Spike de visor client-side (OpenLayers + COG público) descartado tras prueba ha
 
 ## Cuenta CDSE / PU
 
-- Consumo se dispara con: cada evalscript extra (+33% por POST/escena), dispatches manuales de debugging, `buscar_fechas` cada 6h. Régimen estacionario con watcher: ~3k PU/mes de 30k (~10%, ~9× de margen).
+- Consumo se dispara con: cada evalscript extra (+33% por POST/escena), dispatches manuales de debugging, `buscar_fechas` cada 6h. Régimen estacionario con watcher: (DATO VENCIDO, 2026-12-25: el tope es 10k por cuenta y el consumo ~8k) ~3k PU/mes de 30k (~10%, ~9× de margen).
 - Cuota resetea el día 1 del mes. Tener cuenta backup. Secrets son write-only (no se leen por API).
 - **Fuga de PU detectada y tapada (2026-06-07)**: el workflow instalaba deps a mano (`pip install requests pandas pytz Pillow`) y se olvidaba de `tifffile`. `SWIR_raw` hacía el POST (gastaba PU), recibía el TIFF y fallaba en `import tifffile` → **0 `.npz` en 2810 PNG**, ~33% de PU tirado por escena, y VRP-real de `change_analysis.py` muerto. Fix raíz: workflows usan `pip install -r requirements.txt` (centraliza deps, evita "olvidé una"). **Verificar siempre que el workflow instale lo que el script importa, no una lista a mano.**
 - **Cuántos PU cuesta cada cosa**: render por escena = N POSTs (1 por composite). Hoy son **3** (RGB, ThermalFalseColor, SWIR_B8A). Agregar/quitar un composite mueve ±33%. La detección OData (watcher) es GRATIS, no cuenta.

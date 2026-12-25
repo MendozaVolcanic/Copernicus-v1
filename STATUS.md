@@ -1,10 +1,20 @@
 # STATUS — Copernicus-v1
 
+## Auditoría (2026-12-25)
+105 hallazgos, 71 verificados. Síntesis y orden de arreglo en el equipo local:
+`Automatizacion web\_auditorias\2026-12-25_copernicus\SINTESIS.md`. Corregidos: PR 9, 10 y 11.
+- **La detección de cambios no debe usarse para priorizar**: no reconoce la mayoría de las nubes y publicó NORMAL focos reales.
+  Siguiente paso: plan y pruebas para la máscara de nube, después el filtro de nieve, y recién entonces umbrales.
+- **Cuota**: el tope oficial es de 10.000 PU al mes por cuenta. No lanzar `rerender.yml` sin mirar el saldo.
+- No usar «Re-descargar TODOS los Volcanes»: borra 6 productos y repone 3.
+- Por ver en una falla real: segundo intento de Pages y aviso de descargas lanzadas por el vigilante.
+
 ## Sala por grupos y centros corregidos (2026-12-24)
 La Sala reparte los 43 volcanes en 4 grupos parejos (11, 11, 11 y 10, de norte a sur) más Prioritarios. Los marcadores
 antiguos (`?zona=Sur`) abren un grupo. La lista de prioritarios se edita solo en `scripts/generar_volcanes_js.py`.
 Se recentraron 14 volcanes, también en Landsat-v1: evidencia y pasos al fusionar en `tasks/CENTROS_2026-12-24.md`.
-Pendiente: rehacer las imágenes de esos 14, y decidir el centro de Copahue.
+Imágenes rehechas el 25-dic: Sentinel-2 completo; en Landsat quedan 9 escenas con el encuadre antiguo (Macá 5, Parinacota 2,
+Tatara-San Pedro 2), casi todas bordes de pasada. Pendiente: retirarlas, y decidir el centro de Copahue.
 
 ## Cron externo del panel (2026-12-16)
 Causa de la demora: GitHub ejecuta ~2 corridas al día de las 36 declaradas. Solución en pull request:
