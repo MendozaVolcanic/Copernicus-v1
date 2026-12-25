@@ -148,6 +148,10 @@ def test_titular_combinado_nombra_el_foco_y_su_fecha(volcan, fecha, caso):
     assert r["detalle"].startswith("Foco") and fecha in r["detalle"]
 
 
+def test_titular_nombra_el_foco_una_sola_vez(caso):
+    assert caso("Villarrica", "2026-11-23", solo_crater=True).combinado()["detalle"].lower().count("foco") == 1
+
+
 def test_titular_parte_por_el_foco_aunque_decida_landsat(caso, monkeypatch):
     c = caso("Villarrica", "2026-11-23")
     real = ca.analizar_cambio_volcan
@@ -175,3 +179,4 @@ def test_chillan_landsat_20_dic_sale_nublado(monkeypatch, tmp_path):
 def test_landsat_sin_mascara_no_dice_confianza_alta(monkeypatch, tmp_path):
     r = caso_landsat(monkeypatch, tmp_path, "Villarrica", "2026-12-21")
     assert r["confianza"] == "BAJA" and r["nube_fuente"] == "ninguna"
+    assert r["nube_pct"] is None      # 0 % diría que está despejado

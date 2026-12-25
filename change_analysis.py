@@ -1036,7 +1036,7 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
         return {
             "sensor": sensor,
             "estado": estado,
-            "nube_pct": round(pct_nubes, 1),
+            "nube_pct": round(pct_nubes, 1) if nube_fuente != "ninguna" else None,
             "sin_dato_pct": round(pct_sin_dato, 1),
             "nube_fuente": nube_fuente,
             "detalle": detalle,
@@ -1249,7 +1249,7 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
         "cambio_morfologico_pct": round(pct_cambio_morfo, 2),
         "cambio_general_pct": round(pct_cambio_general, 2),
         "max_diff_termico": round(float(max_diff_rojo), 1),
-        "nube_pct": round(pct_nubes, 1),
+        "nube_pct": round(pct_nubes, 1) if nube_fuente != "ninguna" else None,
         "sin_dato_pct": round(pct_sin_dato, 1),
         "nube_fuente": nube_fuente,
         "fecha_nueva": fecha_nueva,
@@ -1390,6 +1390,7 @@ def analizar_volcan_multisensor(volcan):
     # El titular parte por el foco, con su fecha: el estado puede venir de otro satelite.
     foco = r_s2.get('foco')
     if foco:
+        detalle_combinado = detalle_combinado.replace(f"{texto_foco(foco)}. ", "")
         detalle_combinado = f"{texto_foco(foco)} en Sentinel-2 del {fecha_s2}. {detalle_combinado}"
 
     return {
