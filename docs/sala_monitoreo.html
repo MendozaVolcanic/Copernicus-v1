@@ -8,7 +8,7 @@
   /* ============================================================
      SALA DE MONITOREO — Pantalla vertical 1080x1920
      Foco: las TARJETAS son lo central. Toolbar mínimo arriba.
-     - Selector de zona: Todos | Norte | Centro | Sur | Austral
+     - Selector: Todos | Grupo 1 a 4 (reparto parejo, norte a sur) | Prioritarios
      - Cards cuadradas + object-fit: contain (no se corta el volcán)
      - ?rotate=1 fuerza rotación CSS si la pantalla NO está
        rotada a nivel de Windows (señal cableada a TV "torcida").
@@ -64,10 +64,11 @@
     background: transparent;
     border: 1px solid var(--border);
     color: var(--muted);
-    padding: 6px 14px;
+    padding: 5px 9px;
     border-radius: 18px;
     cursor: pointer;
-    font-size: 0.95em;
+    font-size: 0.85em;
+    white-space: nowrap;
     font-weight: 600;
     transition: all 0.15s;
   }
@@ -78,8 +79,8 @@
     border-color: var(--accent);
   }
   .toolbar-right {
-    display: flex; align-items: center; gap: 12px;
-    font-size: 0.85em; color: var(--muted);
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.8em; color: var(--muted); white-space: nowrap;
   }
   .sensor-indicator {
     padding: 4px 12px;
@@ -115,19 +116,17 @@
     grid-template-columns: repeat(4, 1fr);
     grid-auto-rows: 1fr;
   }
-  /* Por zona (9-13 volcanes): 3 cols, cards grandes, subs APILADOS
-     verticalmente para aprovechar todo el alto de 1080x1920 */
-  body[data-zona="Norte"]   .grid-volcanes,
-  body[data-zona="Centro"]  .grid-volcanes,
-  body[data-zona="Sur"]     .grid-volcanes,
-  body[data-zona="Austral"] .grid-volcanes {
-    grid-template-columns: repeat(3, 1fr);
-    grid-auto-rows: 1fr;
+  /* Grupos y prioritarios: columnas, filas y orientacion las calcula
+     ajustarLayout() para que cada imagen salga lo mas grande posible. */
+  body:not([data-zona="todos"]) .grid-volcanes {
+    grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--filas, 6), minmax(0, 1fr));
+    align-content: stretch;
   }
-  /* En vista por zona: subs apilados RGB encima de SWIR */
-  body:not([data-zona="todos"]) .card-body {
-    grid-template-columns: 1fr !important;
-    grid-template-rows: 1fr 1fr !important;
+  /* Apilado: Color Verdadero encima de SWIR (si no, lado a lado) */
+  body.apilado:not([data-zona="todos"]) .card-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
   }
 
   /* === CARD === */
@@ -184,7 +183,7 @@
     align-items: center;
     flex-shrink: 0;
   }
-  /* En vista por zona el header va OVERLAY sobre la imagen
+  /* En vista por grupo el header va OVERLAY sobre la imagen
      (gradient transparente abajo) para no robar pixeles verticales */
   body:not([data-zona="todos"]) .card {
     position: relative;
@@ -272,7 +271,7 @@
   /* El CSS del badge .card-countdown lo inyecta docs/countdown.js
      (fuente unica compartida con el dashboard). */
   /* Abajo-izquierda: arriba topaba con el nombre del volcan cuando el
-     header va overlay sobre la imagen (vista por zona) */
+     header va overlay sobre la imagen (vista por grupo) */
   .card-sub .sub-label {
     position: absolute; bottom: 2px; left: 3px;
     background: rgba(0,0,0,0.6); color: white;
@@ -375,12 +374,6 @@
     body[data-zona="todos"] .grid-volcanes {
       grid-template-columns: repeat(6, 1fr);
     }
-    body[data-zona="Norte"]   .grid-volcanes,
-    body[data-zona="Centro"]  .grid-volcanes,
-    body[data-zona="Sur"]     .grid-volcanes,
-    body[data-zona="Austral"] .grid-volcanes {
-      grid-template-columns: repeat(4, 1fr);
-    }
   }
 </style>
 </head>
@@ -389,10 +382,11 @@
 <nav class="toolbar">
   <div class="zonas" id="zonas-bar">
     <button class="btn-zona active" data-zona="todos" id="btn-zona-todos">Todos</button>
-    <button class="btn-zona" data-zona="Norte">Norte</button>
-    <button class="btn-zona" data-zona="Centro">Centro</button>
-    <button class="btn-zona" data-zona="Sur">Sur</button>
-    <button class="btn-zona" data-zona="Austral">Austral</button>
+    <button class="btn-zona" data-zona="grupo1">Grupo 1</button>
+    <button class="btn-zona" data-zona="grupo2">Grupo 2</button>
+    <button class="btn-zona" data-zona="grupo3">Grupo 3</button>
+    <button class="btn-zona" data-zona="grupo4">Grupo 4</button>
+    <button class="btn-zona" data-zona="prioritarios">Prioritarios</button>
   </div>
   <div class="toolbar-right">
     <span class="sensor-indicator s2" id="sensor-badge">Sentinel-2</span>
@@ -425,7 +419,6 @@
 // ============================================================
 // CONFIG
 // ============================================================
-const ZONAS = window.VOLCANES_POR_ZONA;
 const VISTAS_ZOOM = window.VISTAS_ZOOM || {};
 const TODOS_VOLCANES = window.TODOS_VOLCANES;
 
@@ -451,6 +444,27 @@ Object.entries(CFG).forEach(([nombre, c]) => {
     NOMBRES_ZOOM.add(nombre);
   }
 });
+// Grupos de pantalla: los volcanes de norte a sur en 4 partes parejas (difieren
+// a lo mas en 1), mas los prioritarios, que ADEMAS siguen en su grupo.
+const N_GRUPOS = 4;
+const GRUPOS = (function() {
+  const lista = TODOS_VOLCANES.filter(v => !NOMBRES_ZOOM.has(v));
+  const base = Math.floor(lista.length / N_GRUPOS), extra = lista.length % N_GRUPOS;
+  const g = { todos: lista, prioritarios: window.VOLCANES_PRIORITARIOS || [] };
+  for (let i = 0, ini = 0; i < N_GRUPOS; i++) {
+    const n = base + (i < extra ? 1 : 0);
+    g['grupo' + (i + 1)] = lista.slice(ini, ini + n);
+    ini += n;
+  }
+  return g;
+})();
+// Marcadores antiguos de los kioskos (?zona=Sur): cada zona abre un grupo, para
+// que ninguna pantalla caiga a "Todos" al recargar sola.
+const ZONA_A_GRUPO = { Norte: 'grupo1', Centro: 'grupo2', Sur: 'grupo3', Austral: 'grupo4' };
+function normalizarGrupo(z) {
+  z = ZONA_A_GRUPO[z] || z;
+  return Object.prototype.hasOwnProperty.call(GRUPOS, z) ? z : null;
+}
 const MITAD_ROTACION_MS = ROTACION_SENSOR_MS / 2;   // 30s: mitad del minuto S2
 const LANDSAT_JSON_URL = `${REPO_LANDSAT_BASE}/docs/fechas_disponibles_landsat.json`;
 // Prediccion de proximas pasadas (cuenta regresiva por tarjeta).
@@ -477,12 +491,11 @@ let sensorActual = 's2';
 // cliqueaba Sur por accidente (toque fantasma de pantalla tactil, o
 // alguien tocando), el localStorage quedaba congelado y cada hard reload
 // volvia a Sur ignorando la URL del bookmark. Ahora el bookmark
-// ?zona=Austral es la fuente de verdad inmutable.
-const ZONAS_VALIDAS = ['todos','Norte','Centro','Sur','Austral'];
+// ?zona=grupo4 es la fuente de verdad inmutable.
 let zonaActual = (function() {
   // 1) URL query param SIEMPRE gana (bookmark del kiosko es la verdad)
-  const qz = new URLSearchParams(location.search).get('zona');
-  if (qz && ZONAS_VALIDAS.includes(qz)) {
+  const qz = normalizarGrupo(new URLSearchParams(location.search).get('zona'));
+  if (qz) {
     // Sincronizar localStorage para que cualquier click posterior tenga
     // un baseline consistente, pero el proximo hard reload volvera al
     // valor de la URL.
@@ -491,8 +504,8 @@ let zonaActual = (function() {
   }
   // 2) Sin query param, usar localStorage si esta
   try {
-    const saved = localStorage.getItem('sala_zona');
-    if (saved && ZONAS_VALIDAS.includes(saved)) return saved;
+    const saved = normalizarGrupo(localStorage.getItem('sala_zona'));
+    if (saved) return saved;
   } catch (e) {}
   return 'todos';
 })();
@@ -545,15 +558,12 @@ async function init() {
     b.addEventListener('click', () => seleccionarZona(b.dataset.zona));
   });
 
-  // Conteo dinamico del boton "Todos": cuenta las cards REALMENTE visibles. Las
-  // vistas zoom ya no son card propia (se pliegan en el padre), asi que se excluyen
-  // del conteo. Un numero que no coincide con las cards siembra duda en el muro.
-  const btnTodos = document.getElementById('btn-zona-todos');
-  if (btnTodos) {
-    const total = Array.isArray(TODOS_VOLCANES)
-      ? TODOS_VOLCANES.filter(v => !NOMBRES_ZOOM.has(v)).length : 0;
-    btnTodos.textContent = 'Todos (' + total + ')';
-  }
+  // Cada boton dice cuantas cards muestra; al pasar el mouse, cuales.
+  document.querySelectorAll('.btn-zona').forEach(b => {
+    const lista = GRUPOS[b.dataset.zona];
+    b.textContent += ' (' + lista.length + ')';
+    b.title = lista.join(' · ');
+  });
 
   // Aplicar zona persistida (localStorage o ?zona=...) ANTES del primer render
   document.body.dataset.zona = zonaActual;
@@ -562,6 +572,8 @@ async function init() {
   });
 
   render();
+  // Cambia el alto util al girar la pantalla o al aparecer una banda de aviso.
+  new ResizeObserver(ajustarLayout).observe(document.querySelector('main'));
   firmaActualS2 = firmaUltimasFechas();
   mapaActual = mapaUltimasFechas();   // linea base: lo ya pintado NO es "nuevo"
   actualizarIndicadorStale();   // evaluar stale ya en el primer pintado
@@ -697,10 +709,38 @@ function togglePausa() {
 // RENDER
 // ============================================================
 function listaVolcanesActual() {
-  const base = (zonaActual === 'todos') ? TODOS_VOLCANES : (ZONAS[zonaActual] || []);
   // Las vistas zoom NO van como card propia: se pliegan en la card del padre
-  // (30s panoramica / 30s crater). Se excluyen de la lista visible.
-  return base.filter(v => !NOMBRES_ZOOM.has(v));
+  // (30s panoramica / 30s crater). GRUPOS ya las excluye.
+  return GRUPOS[zonaActual];
+}
+
+// Reparte n cards en la pantalla maximizando el lado de cada imagen. Prueba
+// todas las columnas con las dos imagenes lado a lado o apiladas; a igual
+// tamano (2 px) prefiere menos celdas vacias.
+function calcularLayout(n, ancho, alto, gap) {
+  let mejor = null;
+  for (let cols = 1; cols <= n; cols++) {
+    const filas = Math.ceil(n / cols);
+    const w = (ancho - gap * (cols - 1)) / cols, h = (alto - gap * (filas - 1)) / filas;
+    for (const apilado of [false, true]) {
+      const lado = apilado ? Math.min(w, h / 2) : Math.min(w / 2, h);
+      const vacias = cols * filas - n;
+      if (!mejor || lado > mejor.lado + 2 ||
+          (lado > mejor.lado - 2 && vacias < mejor.vacias)) {
+        mejor = { cols, filas, apilado, lado, vacias };
+      }
+    }
+  }
+  return mejor;
+}
+
+function ajustarLayout() {
+  const grid = document.getElementById('grid');
+  const l = calcularLayout(listaVolcanesActual().length, grid.clientWidth, grid.clientHeight, 6);
+  if (!l) return;
+  grid.style.setProperty('--cols', l.cols);
+  grid.style.setProperty('--filas', l.filas);
+  document.body.classList.toggle('apilado', l.apilado);
 }
 
 function render() {
@@ -711,10 +751,11 @@ function render() {
   const volcanes = listaVolcanesActual();
   const grid = document.getElementById('grid');
   while (grid.firstChild) grid.removeChild(grid.firstChild);
+  ajustarLayout();
   volcanes.forEach(v => crearCard(v));
   document.getElementById('footer-status').textContent =
     `${volcanes.length} volcanes · ${sensorActual === 's2' ? 'Sentinel-2' : 'Landsat 8/9'}` +
-    (zonaActual !== 'todos' ? ` · Zona ${zonaActual}` : '');
+    (zonaActual === 'todos' ? '' : zonaActual === 'prioritarios' ? ' · Prioritarios' : ` · Grupo ${zonaActual.slice(-1)}`);
 }
 
 // Alterna las cards plegables: mostrarZoom=true carga la vista del crater en

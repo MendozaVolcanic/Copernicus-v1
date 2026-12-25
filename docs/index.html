@@ -1853,14 +1853,9 @@
 
         // PRIORITARIOS: lista fija de seguimiento reforzado del turno OVDAS.
         // OJO: NO es el ranking SERNAGEOMIN (eso es Riesgosos) ni la seleccion
-        // libre del usuario (eso es Personal). Nombres EXACTOS de config_sentinel2.
-        const VOLCANES_PRIORITARIOS = [
-            'Nevados de Chillan',
-            'Villarrica',
-            'Calbuco',
-            'Llaima',
-            'Puyehue - Cordon Caulle'
-        ];
+        // libre del usuario (eso es Personal). Viene de volcanes.js, la misma
+        // lista que usa la Sala; se edita en scripts/generar_volcanes_js.py.
+        const VOLCANES_PRIORITARIOS = window.VOLCANES_PRIORITARIOS;
 
         function togglePrioritarios() {
             document.body.classList.remove('timelapse-mode', 'personal-mode', 'riesgosos-mode');

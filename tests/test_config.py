@@ -142,3 +142,22 @@ def test_nevados_chillan_no_es_antuco():
     assert -37.1 < chillan["lat"] < -36.7, (
         f"Chillán lat={chillan['lat']} no coincide con coord oficial ~-36.870"
     )
+
+
+# ----------------------------- Prioritarios ----------------------------------
+
+def test_prioritarios_existen_y_estan_publicados():
+    """La Sala y el dashboard leen esta lista de docs/volcanes.js: un nombre mal
+    escrito deja una card vacia, y un volcanes.js sin regenerar muestra la lista
+    anterior."""
+    import json
+    import re
+    from pathlib import Path
+
+    from scripts.generar_volcanes_js import VOLCANES_PRIORITARIOS
+
+    assert set(VOLCANES_PRIORITARIOS) <= set(_volcanes_principales())
+    assert len(set(VOLCANES_PRIORITARIOS)) == len(VOLCANES_PRIORITARIOS)
+    js = (Path(__file__).parent.parent / "docs" / "volcanes.js").read_text(encoding="utf-8")
+    publicado = re.search(r"window\.VOLCANES_PRIORITARIOS = (\[.*?\]);", js, re.S)
+    assert json.loads(publicado.group(1)) == VOLCANES_PRIORITARIOS
