@@ -253,6 +253,37 @@ def esperar_backoff(response, intento):
 # BSQUEDA DE IMGENES
 # =========================
 
+COBERTURA_MINIMA = 0.10   # fraccion del encuadre que la pasada debe cubrir
+
+
+def fraccion_cubierta(geometria, bbox, n=20):
+    """Fraccion del encuadre dentro de la huella de la pasada (grilla n x n).
+
+    El catalogo devuelve toda pasada que TOCA el encuadre. Si solo lo roza, la
+    imagen sale negra y ademas queda como la mas reciente en la Sala (Cay,
+    25-dic-2026: 7 fechas con 99 % sin dato). None si no hay huella utilizable.
+    """
+    try:
+        coords = geometria['coordinates']
+        anillos = [coords[0]] if geometria['type'] == 'Polygon' else [p[0] for p in coords]
+        x0, y0, x1, y1 = bbox
+
+        def dentro(x, y, anillo):
+            adentro, j = False, len(anillo) - 1
+            for i in range(len(anillo)):
+                (xi, yi), (xj, yj) = anillo[i][:2], anillo[j][:2]
+                if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+                    adentro = not adentro
+                j = i
+            return adentro
+
+        puntos = [(x0 + (x1 - x0) * (i + .5) / n, y0 + (y1 - y0) * (j + .5) / n)
+                  for i in range(n) for j in range(n)]
+        return sum(any(dentro(x, y, a) for a in anillos) for x, y in puntos) / len(puntos)
+    except (KeyError, TypeError, IndexError, ValueError):
+        return None
+
+
 class SentinelHubSearcher:
     """Bsqueda de productos Sentinel-2 disponibles"""
     
@@ -357,6 +388,12 @@ class SentinelHubSearcher:
 
                     if not fecha or len(fecha) != 10:
                         print(f"    Imagen sin fecha vlida, saltando...")
+                        continue
+
+                    # Sin huella no se descarta: mejor una imagen negra que perder una buena.
+                    cubierta = fraccion_cubierta(feature.get('geometry'), bbox_data["bbox"])
+                    if cubierta is not None and cubierta < COBERTURA_MINIMA:
+                        print(f"    {fecha}: la pasada cubre {cubierta:.0%} del encuadre, se descarta")
                         continue
 
                     # FIX V3.1: Usar función detectar_satelite() para 2A/2B/2C
