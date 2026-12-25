@@ -36,6 +36,7 @@ Pre-requisitos:
 | `test_change_analysis.py` | NHI S2 y Landsat, VRP, NDSI glaciar, Mahalanobis (sobre PNGs sintéticos 100×100) |
 | `test_json_outputs.py` | `fechas_disponibles_copernicus.json` (orden ASC, formato YYYY-MM-DD, claves válidas), `change_results.json` (campos `estado`, `nhi_estado`, `mahalanobis_estado`, `z_score_estado`) |
 | `test_descarga.py` | Fail-fast 401/403, dedup misma fecha, skip si PNG ya existe (todo mockeado, sin red) |
+| `test_cog_viewer.py` | Mapa interactivo: NDVI y rescale con el desfase de cada producto (requiere node; sin él se saltan), paneles dentro del mapa |
 
 ## Qué NO cubre (por ahora)
 
