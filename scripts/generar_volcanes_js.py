@@ -54,6 +54,18 @@ VOLCANES_RIESGOSOS = [
     {"nombre": "Copahue", "region": "Bio Bio"},
 ]
 
+# Seguimiento reforzado del turno OVDAS (actualizada el 2026-12-24). La usan el
+# modo Prioritarios del dashboard y el grupo Prioritarios de la Sala: se edita
+# solo aca. No confundir con VOLCANES_RIESGOSOS (ranking SERNAGEOMIN).
+VOLCANES_PRIORITARIOS = [
+    "Nevados de Chillan",
+    "Laguna del Maule",
+    "Puyehue - Cordon Caulle",
+    "Planchon-Peteroa",
+    "Villarrica",
+    "Lascar",
+]
+
 
 def construir_estructuras() -> dict:
     """Arma los diccionarios que se serializan al JS."""
@@ -151,6 +163,9 @@ window.TODOS_VOLCANES = window.VOLCANES_LIST.slice();
 
 // Ranking 14 mas riesgosos (SERNAGEOMIN). Estable, no derivado de config_sentinel2.
 window.VOLCANES_RIESGOSOS = {dumps(VOLCANES_RIESGOSOS)};
+
+// Seguimiento reforzado del turno OVDAS (dashboard Prioritarios + Sala).
+window.VOLCANES_PRIORITARIOS = {dumps(VOLCANES_PRIORITARIOS)};
 
 {helpers}
 """
