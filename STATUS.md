@@ -14,7 +14,9 @@ La Sala reparte los 43 volcanes en 4 grupos parejos (11, 11, 11 y 10, de norte a
 antiguos (`?zona=Sur`) abren un grupo. La lista de prioritarios se edita solo en `scripts/generar_volcanes_js.py`.
 Se recentraron 14 volcanes, también en Landsat-v1: evidencia y pasos al fusionar en `tasks/CENTROS_2026-12-24.md`.
 Imágenes rehechas el 25-dic: Sentinel-2 completo; en Landsat quedan 9 escenas con el encuadre antiguo (Macá 5, Parinacota 2,
-Tatara-San Pedro 2), casi todas bordes de pasada. Pendiente: retirarlas, y decidir el centro de Copahue.
+Tatara-San Pedro 2), casi todas bordes de pasada. Se conservan. Pendiente: decidir el centro de Copahue.
+**Criterio (aprobado por Nicolás el 2026-12-25)**: una pasada parcial se publica tal como quedó; no se filtran ni se retiran imágenes
+por tener poco dato. Por eso se quitó el filtro del PR 10 y se repusieron las 7 fechas de Cay.
 
 ## Cron externo del panel (2026-12-16)
 Causa de la demora: GitHub ejecuta ~2 corridas al día de las 36 declaradas. Solución en pull request:
