@@ -66,6 +66,14 @@ Antes de programar, muestra el plan y espera aprobación. No gastes cuota de Cop
 No retires ni filtres pasadas parciales. Si la sesión no alcanza, cierra al terminar un paso completo y con sus pruebas en verde.
 ```
 
+## Detector: nube y focos (2026-12-25)
+Plan, mediciones y riesgos en `tasks/PLAN_DETECTOR_2026-12-25.md`. Los estados del historial anteriores a la fusión se calcularon con
+la nube como terreno: no comparar rachas de antes y después.
+- La nube sale de la clasificación oficial: `<fecha>_SCL.png` (AWS, 0 PU) y `<fecha>_NUBE.png` (Landsat-v1). La decide sólo `mascara_nube.py`.
+- `nube_fuente` dice de dónde salió. «color» o «ninguna» de forma sostenida significa que la bajada está fallando.
+- La máscara decide qué se analiza. No retira ni filtra imágenes publicadas.
+- Sin tocar: umbrales, Mahalanobis, autoconfirmación con la misma imagen (C03) y «Anomalía SWIR» (C15). Se deciden con una semana de datos.
+
 ## 0-prev. Auditoría (2026-12-25)
 105 hallazgos, 71 verificados. Síntesis y orden de arreglo en el equipo local:
 `Automatizacion web\_auditorias\2026-12-25_copernicus\SINTESIS.md`. Corregidos: PR 9, 10 y 11.

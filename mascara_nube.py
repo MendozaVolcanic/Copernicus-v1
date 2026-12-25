@@ -17,13 +17,28 @@ SCL_SIN_DATO = 0
 BRILLO_SIN_DATO = 5
 
 
-def leer_scl(carpeta, fecha, shape):
-    """Lee <fecha>_SCL.png y la lleva al tamaño de la imagen. None si no está."""
-    ruta = os.path.join(carpeta, f"{fecha}_SCL.png")
+# Códigos de <fecha>_NUBE.png, que publica Landsat-v1 desde QA_PIXEL. El cirro
+# (2) queda fuera, igual que en Sentinel-2.
+LANDSAT_NUBE = 1
+LANDSAT_SIN_DATO = 255
+
+
+def _leer_clases(carpeta, archivo, shape):
+    ruta = os.path.join(carpeta, archivo)
     if not os.path.exists(ruta):
         return None
     with Image.open(ruta) as img:
         return np.array(img.resize((shape[1], shape[0]), Image.NEAREST))
+
+
+def leer_scl(carpeta, fecha, shape):
+    """Lee <fecha>_SCL.png al tamaño de la imagen. None si no está."""
+    return _leer_clases(carpeta, f"{fecha}_SCL.png", shape)
+
+
+def leer_nube_landsat(carpeta, fecha, shape):
+    """Lee <fecha>_NUBE.png al tamaño de la imagen. None si no está."""
+    return _leer_clases(carpeta, f"{fecha}_NUBE.png", shape)
 
 
 def _nube_por_color(termica, rgb):
@@ -50,3 +65,14 @@ def mascara_s2(termica, rgb, scl):
     else:
         nube, fuente = _nube_por_blanco(termica), "blanco"
     return nube & ~sin_dato, sin_dato, fuente
+
+
+def mascara_landsat(clases, shape):
+    """Retorna (nube, sin_dato, fuente); fuente es 'QA' o 'ninguna'.
+
+    Sin máscara oficial no se adivina: la paleta térmica no tiene blanco.
+    """
+    if clases is None:
+        nada = np.zeros(shape, bool)
+        return nada, nada.copy(), "ninguna"
+    return clases == LANDSAT_NUBE, clases == LANDSAT_SIN_DATO, "QA"

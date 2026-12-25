@@ -19,7 +19,7 @@ import csv
 import sys
 from datetime import datetime, timedelta
 
-from mascara_nube import leer_scl, mascara_s2
+from mascara_nube import leer_nube_landsat, leer_scl, mascara_landsat, mascara_s2
 
 # VOLCANES dict para resolver latitud (necesaria para VRP calibrado).
 # Si config_sentinel2 no importable (tests aislados), VRP real degrada
@@ -174,15 +174,15 @@ def obtener_fechas_disponibles(volcan, tipo='ThermalFalseColor', base_dir=None):
 
 def mascaras_de_escena(volcan, fecha, sensor, imagen):
     """(nube, sin_dato, fuente) de una escena completa ya cargada."""
+    carpeta = os.path.join(SENSORES[sensor]["base_dir"], volcan)
     if sensor == "sentinel2":
-        carpeta = os.path.join(SENSORES[sensor]["base_dir"], volcan)
         scl = leer_scl(carpeta, fecha, imagen.shape[:2])
         rgb = None
         ruta_rgb = os.path.join(carpeta, f"{fecha}_RGB.png")
         if scl is None and os.path.exists(ruta_rgb):
             rgb = cargar_imagen(ruta_rgb)
         return mascara_s2(imagen, rgb, scl)
-    return mascara_s2(imagen, None, None)
+    return mascara_landsat(leer_nube_landsat(carpeta, fecha, imagen.shape[:2]), imagen.shape[:2])
 
 
 def _escenas_de_fondo(volcan, sensor, fecha_nueva, n=10):
@@ -1103,7 +1103,9 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
     pct_cambio_morfo = (np.sum(valores_morfo > UMBRAL_CAMBIO_PIXEL) / pixeles_validos) * 100
 
     # Confianza basada en cobertura de nubes
-    if pct_excluido < 20:
+    if nube_fuente == "ninguna":
+        confianza = "BAJA"      # no se sabe si hay nube
+    elif pct_excluido < 20:
         confianza = "ALTA"
     elif pct_excluido < 50:
         confianza = "MEDIA"
@@ -1168,11 +1170,11 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
         path_swir_landsat = os.path.join(base_dir, volcan, f"{fecha_nueva}_SWIR.png")
         if os.path.exists(path_swir_landsat):
             try:
-                nhi_stats = calcular_nhi_landsat(path_swir_landsat)
+                nhi_stats = calcular_nhi_landsat(path_swir_landsat, mascara_extra=~excluir_nueva)
                 # VRP Landsat: pixel SWIR ~30 m → 900 m²
                 vrp_stats = calcular_vrp_estimado(
                     path_swir_landsat,
-                    mascara_extra=None,
+                    mascara_extra=~excluir_nueva,
                     area_pixel_m2=900.0,
                 )
                 if nhi_stats:

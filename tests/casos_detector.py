@@ -73,3 +73,19 @@ class Caso:
 
     def combinado(self):
         return ca.analizar_volcan_multisensor(self.volcan)
+
+
+def caso_landsat(monkeypatch, raiz, volcan, fecha):
+    """Análisis Landsat de la escena guardada, sobre un fondo plano y despejado."""
+    _, ls = aislar(monkeypatch, raiz)
+    carpeta = ls / volcan
+    carpeta.mkdir(parents=True)
+    termica = Image.open(FIX / f"{volcan}_{fecha}_THERMAL.png")
+    for f in FECHAS_FONDO:
+        Image.fromarray(np.full((200, 200, 3), (102, 102, 153), np.uint8)).save(carpeta / f"{f}_THERMAL.png")
+        Image.fromarray(np.zeros((200, 200), np.uint8)).save(carpeta / f"{f}_NUBE.png")
+    termica.save(carpeta / f"{fecha}_THERMAL.png")
+    nube = _leer(FIX / f"{volcan}_{fecha}_NUBE.png")
+    if nube is not None:
+        Image.fromarray(nube).save(carpeta / f"{fecha}_NUBE.png")
+    return ca.analizar_cambio_volcan(volcan, sensor="landsat")
