@@ -339,7 +339,7 @@ fecha,tipo,cobertura_nubosa,sensor,ruta_archivo,tamano_mb
 
 ### **Copernicus Processing Units (PU) — el free tier ALCANZA**
 
-> ✅ **No se requiere plan de pago.** El free tier de CDSE/Sentinel Hub entrega **10.000 PU/mes por cuenta, sin tarjeta de crédito** (corregido el 2026-12-25; antes decía 30.000), y la arquitectura watcher (ver más abajo) mantiene el consumo estacionario en **~3-4k PU/mes** — un margen de ~8-10×. Hay además **failover multi-cuenta** (`SH_CLIENT_ID/_2/_3`) que rota a una cuenta backup si una se agota antes del reset mensual.
+> ✅ **No se requiere plan de pago.** El free tier de CDSE/Sentinel Hub entrega **10.000 PU/mes por cuenta, sin tarjeta de crédito** (corregido el 2026-12-25; antes decía 30.000), y la arquitectura watcher (ver más abajo) no consulta de más: el consumo estimado es de unas 8.000 PU al mes, con poco margen. Hay además **failover multi-cuenta** (`SH_CLIENT_ID/_2/_3`) que rota a una cuenta backup si una se agota antes del reset mensual.
 
 **Consumo por imagen (render real, Process API):**
 * RGB (800×800px): ~50 PU
