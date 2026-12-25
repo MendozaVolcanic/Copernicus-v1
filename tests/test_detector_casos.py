@@ -197,3 +197,56 @@ def test_titular_nombra_el_foco_landsat(monkeypatch, tmp_path):
 def test_borde_de_nube_landsat_no_es_foco():
     swir = ca.cargar_imagen(str(FIX / "Villarrica_2026-12-21_SWIR_borde.png"))
     assert ca.buscar_foco(swir, 6.25, "landsat") is None
+
+
+# ----------------------------- Último foco visto ----------------------------
+
+NUBE, DESPEJADO = 9, 5
+
+
+@pytest.fixture
+def serie(monkeypatch, tmp_path):
+    """Serie S2 de 'Villarrica': cada escena es (fecha, hay_foco, clase SCL)."""
+    s2, _ = aislar(monkeypatch, tmp_path)
+
+    def crear(*escenas):
+        for fecha, hay_foco, scl in escenas:
+            t = np.full((200, 200, 3), TERRENO, np.uint8)
+            if hay_foco:
+                t[96:104, 96:104] = (255, 60, 20)
+            guardar(s2 / "Villarrica", fecha, t, scl=np.full((100, 100), scl, np.uint8))
+        return ca.analizar_volcan_multisensor("Villarrica")
+    return crear
+
+
+BASE = [(f"2026-11-{d:02d}", False, DESPEJADO) for d in (1, 3, 5)]
+
+
+def test_nublado_recuerda_el_ultimo_foco(serie):
+    r = serie(*BASE, ("2026-12-15", True, DESPEJADO), ("2026-12-18", True, DESPEJADO), ("2026-12-23", False, NUBE))
+    assert r["estado"] == "NUBLADO" and r["foco"] is None
+    assert r["ultimo_foco"]["fecha"] == "2026-12-18" and r["ultimo_foco"]["sensor"] == "sentinel2"
+    assert r["ultimo_foco"]["sin_foco_despues"] is None
+    assert r["detalle"].startswith("Ultimo foco visto: 2026-12-18, Sentinel-2.")
+
+
+def test_dice_si_despues_se_vio_despejado_y_sin_foco(serie):
+    r = serie(*BASE, ("2026-12-10", True, DESPEJADO), ("2026-12-15", False, DESPEJADO), ("2026-12-23", False, NUBE))
+    assert r["ultimo_foco"]["sin_foco_despues"] == "2026-12-15"
+    assert "sin foco el 2026-12-15" in r["detalle"]
+
+
+def test_nublado_sin_focos_previos_queda_igual(serie):
+    r = serie(*BASE, ("2026-12-23", False, NUBE))
+    assert r["ultimo_foco"] is None and r["detalle"].startswith("[SENTINEL2] Terreno tapado")
+
+
+def test_despejado_y_sin_foco_no_cambia_el_titular(serie):
+    r = serie(*BASE, ("2026-12-18", True, DESPEJADO), ("2026-12-23", False, DESPEJADO))
+    assert r["ultimo_foco"]["fecha"] == "2026-12-18"
+    assert "Ultimo foco" not in r["detalle"]
+
+
+def test_foco_actual_no_repite_el_anterior(serie):
+    r = serie(*BASE, ("2026-12-18", True, DESPEJADO), ("2026-12-23", True, DESPEJADO))
+    assert r["foco"] is not None and r["ultimo_foco"] is None

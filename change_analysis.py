@@ -760,6 +760,65 @@ def texto_foco(foco):
     return f"Foco termico visible de unos {foco['area_m2']} m2"
 
 
+NOMBRE_SENSOR = {"sentinel2": "Sentinel-2", "landsat": "Landsat"}
+
+
+def foco_de_escena(volcan, fecha, sensor):
+    """Foco de una escena del archivo, o None. Landsat se mira en SWIR."""
+    if volcan not in _VOLCANES_CFG:
+        return None
+    tipo = "ThermalFalseColor" if sensor == "sentinel2" else "SWIR"
+    ruta = os.path.join(SENSORES[sensor]["base_dir"], volcan, f"{fecha}_{tipo}.png")
+    img = cargar_imagen(ruta) if os.path.exists(ruta) else None
+    if img is None:
+        return None
+    foco = buscar_foco(img, area_pixel_png(volcan, img.shape[1]), sensor)
+    if foco:
+        foco["lado_px"] = img.shape[0]
+    return foco
+
+
+def _sitio_despejado(volcan, fecha, sensor, foco):
+    """True si en esa escena se ve el suelo donde estaba el foco."""
+    cfg = SENSORES[sensor]
+    img = cargar_imagen(os.path.join(cfg["base_dir"], volcan, f"{fecha}_{cfg['tipo_termico']}.png"))
+    if img is None:
+        return False
+    nube, sin_dato, fuente = mascaras_de_escena(volcan, fecha, sensor, img)
+    if fuente in ("ninguna", "blanco"):
+        return False
+    lado = img.shape[0]
+    y, x = (int(foco[k] * lado / foco["lado_px"]) for k in ("fila", "columna"))
+    m = max(2, lado // 40)
+    tapado = (nube | sin_dato)[max(y - m, 0):y + m, max(x - m, 0):x + m]
+    return bool(tapado.mean() < 0.2)
+
+
+def ultimo_foco_visto(volcan):
+    """Foco mas reciente que queda en el archivo (45 dias), de cualquier satelite.
+
+    `sin_foco_despues` es la ultima fecha posterior en que ese sitio se vio
+    despejado y sin foco: distingue "no se ha vuelto a ver" de "ya no estaba".
+    """
+    escenas = sorted(((f, sensor) for sensor, cfg in SENSORES.items()
+                      for f in obtener_fechas_disponibles(volcan, cfg["tipo_termico"], base_dir=cfg["base_dir"])),
+                     reverse=True)
+    for i, (fecha, sensor) in enumerate(escenas):
+        foco = foco_de_escena(volcan, fecha, sensor)
+        if foco is None:
+            continue
+        despues = next((f for f, s in escenas[:i] if f > fecha and _sitio_despejado(volcan, f, s, foco)), None)
+        return {"fecha": fecha, "sensor": sensor, "area_m2": foco["area_m2"], "sin_foco_despues": despues}
+    return None
+
+
+def texto_ultimo_foco(u):
+    texto = f"Ultimo foco visto: {u['fecha']}, {NOMBRE_SENSOR[u['sensor']]}."
+    if u["sin_foco_despues"]:
+        texto += f" Se vio despejado y sin foco el {u['sin_foco_despues']}."
+    return texto
+
+
 def aplicar_consistencia(estado, detalle, consistente, foco):
     """Un estado aislado baja un nivel, salvo un foco visible: ese no baja de ATENCION."""
     if consistente:
@@ -1030,13 +1089,7 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
     pct_excluido = pct_nubes + pct_sin_dato
 
     # El foco se busca antes de descartar la escena: puede verse en un claro.
-    foco = None
-    img_foco = img_nueva
-    if sensor == "landsat":
-        ruta_swir = os.path.join(base_dir, volcan, f"{fecha_nueva}_SWIR.png")
-        img_foco = cargar_imagen(ruta_swir) if os.path.exists(ruta_swir) else None
-    if img_foco is not None and volcan in _VOLCANES_CFG:
-        foco = buscar_foco(img_foco, area_pixel_png(volcan, img_foco.shape[1]), sensor)
+    foco = foco_de_escena(volcan, fecha_nueva, sensor)
 
     # Verificar cobertura mínima
     def sin_comparar(estado, detalle):
@@ -1404,13 +1457,19 @@ def analizar_volcan_multisensor(volcan):
     if con_foco:
         r_foco = max(con_foco, key=lambda r: r.get('fecha_nueva') or '')
         foco = r_foco['foco']
-        satelite = {'sentinel2': 'Sentinel-2', 'landsat': 'Landsat'}[r_foco['sensor']]
+        satelite = NOMBRE_SENSOR[r_foco['sensor']]
         for r in con_foco:
             detalle_combinado = detalle_combinado.replace(f"{texto_foco(r['foco'])}. ", "")
         detalle_combinado = f"{texto_foco(foco)} en {satelite} del {r_foco['fecha_nueva']}. {detalle_combinado}"
 
+    # Nublado no es "sin foco": se recuerda el ultimo que se alcanzo a ver.
+    ultimo_foco = None if foco else ultimo_foco_visto(volcan)
+    if ultimo_foco and estado_combinado == "NUBLADO":
+        detalle_combinado = f"{texto_ultimo_foco(ultimo_foco)} {detalle_combinado}"
+
     return {
         "foco": foco,
+        "ultimo_foco": ultimo_foco,
         "estado": estado_combinado,
         "detalle": detalle_combinado,
         "confirmacion_cruzada": confirmacion_cruzada,
