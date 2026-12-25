@@ -111,14 +111,17 @@ class SentinelHubAuth:
             txt = (getattr(response, 'text', '') or '').lower()
         return any(k in txt for k in ('processing unit', 'insufficient', 'credit', 'quota'))
 
-    def rotate_account(self):
+    def rotate_account(self, motivo="sin PU"):
         """Pasa a la proxima cuenta. True si habia otra; False si se agotaron todas."""
         if self.active + 1 < len(self.cred_sets):
             self.active += 1
             self.client_id, self.client_secret = self.cred_sets[self.active]
             self.access_token = None
             self.token_expiry = 0
-            print(f"    [FAILOVER] cuenta sin PU -> rotando a cuenta {self.active + 1}/{len(self.cred_sets)}")
+            print(f"    [FAILOVER] cuenta {self.active} {motivo} -> rotando a cuenta {self.active + 1}/{len(self.cred_sets)}")
+            # Anotacion visible en el resumen del run: el respaldo ya esta en uso.
+            print(f"::warning title=Cuenta {self.active} de Copernicus no disponible::"
+                  f"{motivo}. Se usa la cuenta {self.active + 1}; si tambien falla, no habra imagenes.")
             return True
         return False
 
@@ -139,7 +142,7 @@ class SentinelHubAuth:
         # vez de continuar y "no encontrar imagenes" en silencio (eso hacia que los
         # workflows mostraran SUCCESS aun con auth rota).
         if response.status_code in (401, 403):
-            if self.rotate_account():
+            if self.rotate_account("rechazada al autenticar (credencial vencida o incorrecta)"):
                 return self._fetch_token()
             try:
                 err = response.json()

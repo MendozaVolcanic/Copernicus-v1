@@ -278,3 +278,17 @@ def test_busqueda_descarta_la_pasada_que_solo_roza_el_encuadre():
     with patch.object(sd.requests, "get", return_value=r):
         res = sd.SentinelHubSearcher(auth).search_images(-45.0, -73.0, "2026-12-01", "2026-12-25", buffer_km=3.5)
     assert [x["date"] for x in res] == ["2026-12-20", "2026-12-21", "2026-12-24"]
+
+
+def test_credencial_rechazada_no_se_informa_como_falta_de_cuota(capsys):
+    """La cuenta 1 estuvo meses rechazada y el registro decia 'sin PU'."""
+    import sentinel2_downloader as sd
+
+    malo = MagicMock(status_code=401)
+    bueno = MagicMock(status_code=200)
+    bueno.json.return_value = {"access_token": "x", "expires_in": 1800}
+    with patch.object(sd.requests, "post", side_effect=[malo, bueno]):
+        sd.SentinelHubAuth(cred_sets=[("a", "b"), ("c", "d")])._fetch_token()
+    salida = capsys.readouterr().out
+    assert "rechazada" in salida and "sin PU" not in salida
+    assert "::warning" in salida
