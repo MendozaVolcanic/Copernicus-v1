@@ -42,9 +42,16 @@
   /* Layout principal: toolbar mínimo + grid + footer compacto */
   body {
     display: grid;
-    grid-template-rows: auto 1fr auto;
+    /* Una fila fija por elemento: las bandas de aviso aparecen y desaparecen, y
+       sin esto la banda visible caia en la fila 1fr y tapaba las imagenes. */
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
     height: 100vh;
   }
+  body > nav { grid-row: 1; }
+  body > .estado-global { grid-row: 2; }
+  body > .aviso-nueva { grid-row: 3; }
+  body > main { grid-row: 4; }
+  body > footer { grid-row: 5; }
 
   /* === TOOLBAR superior (reemplaza el banner azul gigante) === */
   nav.toolbar {
