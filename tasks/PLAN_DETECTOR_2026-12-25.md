@@ -236,8 +236,10 @@ y los umbrales en metros cuadrados (C07). Hacerlo antes ajustaría el detector a
 | La copia de AWS cambia o se cae | Fuente «color» en vez de «SCL» | Respaldo automático y visible. Copernicus queda como alternativa por 154 PU al mes |
 | Historial con estados antiguos | Rachas heredadas de nube, unos 10 registros | No se borra. Se anota la fecha del cambio en `STATUS.md` |
 
-## Límite de esta vuelta
-El foco protegido es sólo de Sentinel-2. En Landsat el foco sigue por el NHI y la regla de consistencia actuales.
+## Foco en Landsat (agregado al ver las primeras máscaras)
+La QA de Landsat marca como nube focos que se ven a través de nube delgada: Nevados de Chillán 18-nov y 4-dic. Sin protección, la máscara los
+borraba. Se busca el mismo núcleo saturado en SWIR, con al menos 450 m2 (medio píxel nativo). En 110 escenas de 25 volcanes dio sólo
+Villarrica 11, 26 y 27-nov, en el cráter. El foco falso del Villarrica 21-dic no satura y no pasa.
 
 ## Orden y vuelta atrás
 Tareas 1 y luego 3 con 4 en Copernicus-v1; la 2 puede ir en paralelo en Landsat-v1. Cada PR se revierte solo. Nada borra imágenes.
