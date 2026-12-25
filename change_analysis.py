@@ -91,13 +91,6 @@ MIN_PIXELES_VALIDOS = 0.20    # Mínimo 20% píxeles no-nube para análisis vál
 UMBRAL_CAMBIO_PIXEL = 25      # Diferencia mínima por píxel (0-255)
 
 # --- Sprint 1 (Marchese 2019 / Coppola 2016) ---
-# Volcanes con glaciar/nieve permanente → aplicar filtro NDSI para reducir falsos positivos SWIR
-VOLCANES_CON_GLACIAR = [
-    'Hudson', 'Villarrica', 'Lonquimay', 'Mocho-Choshuenco',
-    'Yate', 'Michinmahuida', 'Calbuco', 'Quetrupillan',
-    'Lanin', 'Llaima', 'Nevados de Chillan'
-]
-UMBRAL_NDSI_NIEVE = 0.4               # NDSI > 0.4 → nieve/hielo (McFeeters 1996 / Hall 1995)
 NHI_HOT_PIXEL_UMBRAL = 5              # Min. pixeles con NHI>NHI_VALOR_UMBRAL para considerar señal térmica
 NHI_STRICT_PIXEL_UMBRAL = 2           # Min. pixeles con AMBOS NHI fuertes (alta confianza)
 NHI_MAX_UMBRAL_ATENCION = 0.4         # NHI_SWIR pico → señal térmica relevante
@@ -107,6 +100,7 @@ NHI_VALOR_UMBRAL = 0.30               # Solo "hot" si NHI > 0.30 (no solo > 0)
 NHI_VALOR_UMBRAL_STRICT = 0.20        # Para SWNIR el criterio strict
 # Adicionalmente, exigir que el pixel hot tenga brillo SWIR significativo
 NHI_BRILLO_MIN_SWIR = 0.35            # R (B12 normalizado) > 0.35 → señal real, no shadow
+FOCO_SATURADO_MIN_M2 = 200.0           # Medio pixel nativo S2 con B12 en el tope
 A_PIXEL_S2_SWIR_M2 = 400.0            # Sentinel-2 SWIR nativo es 20m → 20*20 = 400 m²
 VRP_COEF_WOOSTER = 18.9               # Coppola 2016/2023 (Wooster 2003)
 
@@ -318,7 +312,7 @@ def clasificar_con_zscore(pct_anomalia, max_diff, pct_morfo, baseline_mean, base
 
 
 # ============================================================
-# SPRINT 1: NHI (Marchese 2019) + VRP (Coppola 2016) + NDSI
+# SPRINT 1: NHI (Marchese 2019) + VRP (Coppola 2016)
 # ============================================================
 
 def _leer_canales_normalizados(png_path):
@@ -389,6 +383,10 @@ def _calcular_nhi_generico(png_path, mascara_extra=None,
     hot_swir = (nhi_swir_validos > umbral_nhi) & brillo_ok
     hot_swnir = (nhi_swnir_validos > umbral_nhi_strict) & brillo_ok
     hot_strict = hot_swir & hot_swnir
+    if sensor_label == 'sentinel2':
+        # Sobre nieve B04 es altisimo y la razon con B12 nunca pasa el umbral. La
+        # nieve absorbe en B12: si ahi B12 llega al tope, lo que brilla es calor.
+        hot_strict = hot_strict | (hot_swir & (R_validos >= 1.0))
 
     n_hot = int(hot_swir.sum())
     n_hot_strict = int(hot_strict.sum())
@@ -707,47 +705,64 @@ def calcular_vrp_real(swir_raw_npz_path, lat_volcan, fecha_iso, mascara_extra=No
     }
 
 
-def filtro_ndsi_glaciar(rgb_png_path, thermal_png_path, umbral_ndsi=UMBRAL_NDSI_NIEVE):
+def area_pixel_png(volcan, ancho=800):
+    """Metros cuadrados que cubre un pixel del PNG (depende del encuadre)."""
+    return (_VOLCANES_CFG[volcan]["buffer_km"] * 2000.0 / ancho) ** 2
+
+
+def buscar_foco(termica, area_px_m2):
+    """Mayor grupo contiguo de pixeles calientes con nucleo saturado, o None.
+
+    Un foco emite tanto en B12 que llena el canal mientras B11 queda bajo. La nube
+    y el terreno claro reflejan en las dos bandas: en 346 escenas de noviembre y
+    diciembre de 2026 ninguno llego al tope (maximo 0,98) y todo foco real si.
     """
-    NDSI = (B3 - B11) / (B3 + B11). NDSI > 0.4 → nieve/hielo (Hall 1995).
-    Para evitar falsos positivos SWIR sobre glaciares en volcanes nevados.
+    t = termica.astype(np.float32) / 255.0
+    r, g = t[..., 0], t[..., 1]
+    caliente = ((r - g) / np.maximum(r + g, 1e-6) > NHI_VALOR_UMBRAL) & (r > NHI_BRILLO_MIN_SWIR)
+    nucleo = caliente & (termica[..., 0] == 255)
+    alto, ancho = caliente.shape
+    vistos = np.zeros_like(caliente)
+    mejor = None
+    for semilla in np.argwhere(nucleo):
+        if vistos[tuple(semilla)]:
+            continue
+        vistos[tuple(semilla)] = True
+        grupo, cola = [], [tuple(semilla)]
+        while cola:
+            y, x = cola.pop()
+            grupo.append((y, x))
+            for v in range(max(y - 1, 0), min(y + 2, alto)):
+                for h in range(max(x - 1, 0), min(x + 2, ancho)):
+                    if caliente[v, h] and not vistos[v, h]:
+                        vistos[v, h] = True
+                        cola.append((v, h))
+        saturada = sum(bool(nucleo[p]) for p in grupo) * area_px_m2
+        if saturada < FOCO_SATURADO_MIN_M2 or (mejor and len(grupo) <= mejor[0]):
+            continue
+        fila, columna = np.mean(grupo, axis=0)
+        mejor = (len(grupo), {
+            "area_m2": round(len(grupo) * area_px_m2),
+            "area_saturada_m2": round(saturada),
+            "fila": int(fila),
+            "columna": int(columna),
+        })
+    return mejor[1] if mejor else None
 
-    Inputs:
-        rgb_png_path: PNG RGB (sRGB) — usamos canal G (B03 verde) como proxy de B03.
-        thermal_png_path: PNG ThermalFalseColor — canal G es 2.5*B11 lineal.
-                          El PNG RGB usa sRGB encoding pero el verde ahí es B03 visible.
 
-    NOTA: como el RGB tiene sRGB y el thermal es lineal, esta aproximación es burda.
-    Para mayor precisión Sprint 2 debe usar PNGs separados con B03 y B11 lineales.
+def texto_foco(foco):
+    return f"Foco termico visible de unos {foco['area_m2']} m2"
 
-    Returns:
-        mascara booleana 2D (True = pixel NO es nieve, se puede analizar térmicamente).
-        None si no se pudo calcular.
-    """
-    img_rgb = cargar_imagen(rgb_png_path)
-    img_th = cargar_imagen(thermal_png_path)
-    if img_rgb is None or img_th is None:
-        return None
-    if img_rgb.shape[:2] != img_th.shape[:2]:
-        # Redimensionar el thermal al tamaño del rgb usando PIL
-        try:
-            img_th_pil = Image.fromarray(img_th).resize(
-                (img_rgb.shape[1], img_rgb.shape[0]), Image.BILINEAR
-            )
-            img_th = np.array(img_th_pil)
-        except Exception:
-            return None
 
-    # B03 (verde) del RGB con sRGB decoding aproximado (gamma 2.2)
-    b03_srgb = img_rgb[:, :, 1].astype(np.float32) / 255.0
-    b03 = np.power(b03_srgb, 2.2)
-    # B11 (SWIR1) del thermal lineal
-    b11 = img_th[:, :, 1].astype(np.float32) / 255.0
-
-    suma = b03 + b11
-    ndsi = np.where(suma > 1e-6, (b03 - b11) / np.where(suma > 1e-6, suma, 1.0), 0.0)
-    # True = pixel NO es nieve
-    return ndsi <= umbral_ndsi
+def aplicar_consistencia(estado, detalle, consistente, foco):
+    """Un estado aislado baja un nivel, salvo un foco visible: ese no baja de ATENCION."""
+    if consistente:
+        return estado, detalle
+    if estado == "ALERTA":
+        return "ATENCION", "[Pendiente confirmacion] " + detalle
+    if estado == "ATENCION" and foco is None:
+        return "NORMAL", "[Sin consistencia temporal] " + detalle
+    return estado, detalle
 
 
 def calcular_mahalanobis(stack_historico, imagen_actual, mascara_nube=None, umbral_d=3.0,
@@ -1008,33 +1023,38 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
     pct_sin_dato = sin_dato[slice_h, slice_w].mean() * 100
     pct_excluido = pct_nubes + pct_sin_dato
 
+    # El foco se busca antes de descartar la escena: puede verse en un claro.
+    foco = None
+    if sensor == "sentinel2" and volcan in _VOLCANES_CFG:
+        foco = buscar_foco(img_nueva, area_pixel_png(volcan, img_nueva.shape[1]))
+
     # Verificar cobertura mínima
-    if 1 - pct_excluido / 100 < MIN_PIXELES_VALIDOS:
+    def sin_comparar(estado, detalle):
+        """Escena que no se puede comparar. Si hay un foco a la vista, avisa igual."""
+        if foco:
+            estado, detalle = "ATENCION", f"{texto_foco(foco)}. {detalle}"
         return {
             "sensor": sensor,
-            "estado": "NUBLADO",
+            "estado": estado,
             "nube_pct": round(pct_nubes, 1),
             "sin_dato_pct": round(pct_sin_dato, 1),
             "nube_fuente": nube_fuente,
-            "detalle": f"Terreno tapado (nube {pct_nubes:.0f}%, sin dato {pct_sin_dato:.0f}%), análisis no confiable",
+            "detalle": detalle,
             "confianza": "BAJA",
             "fecha_nueva": fecha_nueva,
+            "foco": foco,
         }
+
+    if 1 - pct_excluido / 100 < MIN_PIXELES_VALIDOS:
+        return sin_comparar("NUBLADO", f"Terreno tapado (nube {pct_nubes:.0f}%, sin dato {pct_sin_dato:.0f}%), "
+                                       "análisis no confiable")
 
     # Fondo: sólo escenas despejadas
     escenas_bg = _escenas_de_fondo(volcan, sensor, fecha_nueva)
     escenas_bg = [e for e in escenas_bg if e[1].shape == img_nueva.shape]
     if len(escenas_bg) < MIN_ESCENAS_FONDO:
-        return {
-            "sensor": sensor,
-            "estado": "SIN_DATOS",
-            "nube_pct": round(pct_nubes, 1),
-            "sin_dato_pct": round(pct_sin_dato, 1),
-            "nube_fuente": nube_fuente,
-            "detalle": f"Sólo {len(escenas_bg)} escenas despejadas para comparar (mínimo {MIN_ESCENAS_FONDO})",
-            "confianza": "BAJA",
-            "fecha_nueva": fecha_nueva,
-        }
+        return sin_comparar("SIN_DATOS", f"Sólo {len(escenas_bg)} escenas despejadas para comparar "
+                                         f"(mínimo {MIN_ESCENAS_FONDO})")
     fechas_bg = [e[0] for e in escenas_bg]
     stack_central = np.stack([e[1][slice_h, slice_w] for e in escenas_bg])
     excluir_stack = np.stack([e[2][slice_h, slice_w] for e in escenas_bg])
@@ -1052,8 +1072,7 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
 
     pixeles_validos = np.sum(~mascara_excluir)
     if pixeles_validos == 0:
-        return {"sensor": sensor, "estado": "NUBLADO", "nube_pct": round(pct_nubes, 1), "nube_fuente": nube_fuente,
-                "detalle": "Sin píxeles comparables", "confianza": "BAJA", "fecha_nueva": fecha_nueva}
+        return sin_comparar("NUBLADO", "Sin píxeles comparables")
 
     # --- Métricas ---
 
@@ -1112,28 +1131,17 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
         baseline_mean, baseline_std, indices_spectral
     )
 
-    # --- Sprint 1: NHI + VRP + filtro NDSI ---
+    # --- Sprint 1: NHI + VRP ---
+    # Sin filtro de nieve: la nieve nunca es brillante en B12 y el filtro borraba focos.
     nhi_stats = None
     vrp_stats = None
     vrp_real_stats = None         # VRP calibrado en Watts (Wooster 2003) si SWIR_raw existe
     nhi_estado = None
     nhi_detalle = ""
-    mascara_no_nieve = None
-    aplicar_ndsi = (sensor == 'sentinel2' and volcan in VOLCANES_CON_GLACIAR)
 
     if sensor == 'sentinel2':
-        path_rgb_nueva = os.path.join(base_dir, volcan, f"{fecha_nueva}_RGB.png")
-        if aplicar_ndsi and os.path.exists(path_rgb_nueva):
-            try:
-                mascara_no_nieve = filtro_ndsi_glaciar(path_rgb_nueva, path_nueva)
-            except Exception as e:
-                print(f"    NDSI fallo en {volcan}: {e}")
-                mascara_no_nieve = None
-
         try:
             visibles = ~excluir_nueva
-            if mascara_no_nieve is not None and mascara_no_nieve.shape == visibles.shape:
-                visibles = visibles & mascara_no_nieve
             nhi_stats = calcular_nhi(path_nueva, mascara_extra=visibles)
             vrp_stats = calcular_vrp_estimado(path_nueva, mascara_extra=visibles)
             if nhi_stats:
@@ -1149,10 +1157,6 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
             lat = _lat_de_volcan(volcan)
             if lat is not None:
                 try:
-                    # Adaptar máscara: VRP_real espera True=válido (mismo shape que .npz).
-                    # mascara_no_nieve viene del PNG; tiene resolución distinta a .npz,
-                    # así que aquí no la pasamos directamente. Para v1 confiamos en el
-                    # umbral NHI conservador (0.30) — Sprint 2 puede resamplear NDSI.
                     vrp_real_stats = calcular_vrp_real(
                         path_swir_raw, lat_volcan=lat, fecha_iso=fecha_nueva
                     )
@@ -1214,6 +1218,9 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
                      f"({mahalanobis_stats.get('pct_anomalous',0)}%)")
         candidatos.append(('Mahalanobis', mahalanobis_estado, m_detalle))
 
+    if foco:
+        candidatos.append(('Foco', 'ATENCION', texto_foco(foco)))
+
     # Estado final = el peor
     peor = max(candidatos, key=lambda c: prio.get(c[1], 0))
     if prio.get(peor[1], 0) > prio.get(estado, 0):
@@ -1222,7 +1229,7 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
 
     # Divergencias entre algoritmos (solo de los que tienen dato real)
     divergencias = []
-    estados_validos = [(n, e) for n, e, _ in candidatos]
+    estados_validos = [(n, e) for n, e, _ in candidatos if n != 'Foco']
     estados_unicos = set(e for _, e in estados_validos)
     triple_consenso = (len(estados_validos) == 3 and len(estados_unicos) == 1)
     if len(estados_unicos) > 1:
@@ -1231,13 +1238,7 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
 
     # Consistencia temporal (evitar alertas aisladas) — namespace por sensor
     consistencia = verificar_consistencia_temporal(f"{volcan}::{sensor}", estado)
-    if not consistencia['consistent']:
-        if estado == "ALERTA":
-            estado = "ATENCION"
-            detalle = "[Pendiente confirmacion] " + detalle
-        elif estado == "ATENCION":
-            estado = "NORMAL"
-            detalle = "[Sin consistencia temporal] " + detalle
+    estado, detalle = aplicar_consistencia(estado, detalle, consistencia['consistent'], foco)
 
     return {
         "sensor": sensor,
@@ -1278,7 +1279,8 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
         "vrp_calibrado_n_pixels": vrp_real_stats.get("n_hot_pixels") if vrp_real_stats else None,
         "vrp_calibrado_max_pixel_W": vrp_real_stats.get("vrp_max_pixel_W") if vrp_real_stats else None,
         "vrp_calibrado_stats": vrp_real_stats,
-        "ndsi_aplicado": aplicar_ndsi,
+        "ndsi_aplicado": False,
+        "foco": foco,
         # --- Mahalanobis (Zhang 2016) ---
         "mahalanobis_stats": mahalanobis_stats,
         "mahalanobis_estado": mahalanobis_estado,
@@ -1383,7 +1385,13 @@ def analizar_volcan_multisensor(volcan):
             detalle_combinado
         )
 
+    # El titular parte por el foco, con su fecha: el estado puede venir de otro satelite.
+    foco = r_s2.get('foco')
+    if foco:
+        detalle_combinado = f"{texto_foco(foco)} en Sentinel-2 del {fecha_s2}. {detalle_combinado}"
+
     return {
+        "foco": foco,
         "estado": estado_combinado,
         "detalle": detalle_combinado,
         "confirmacion_cruzada": confirmacion_cruzada,

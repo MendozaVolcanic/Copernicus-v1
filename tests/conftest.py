@@ -80,31 +80,6 @@ def tmp_png_thermal_con_hot(tmp_path: Path) -> Path:
     return _save_png(arr, tmp_path / "thermal_hot.png")
 
 
-@pytest.fixture
-def tmp_png_rgb_con_nieve(tmp_path: Path) -> Path:
-    """RGB con un parche blanco (nieve) sobre fondo verde."""
-    arr = np.zeros((100, 100, 3), dtype=np.uint8)
-    arr[:, :, 0] = 60    # R bajo (vegetación)
-    arr[:, :, 1] = 130   # G medio
-    arr[:, :, 2] = 50    # B bajo
-    # Parche de nieve (alto en visibles)
-    arr[20:60, 20:60, :] = 245
-    return _save_png(arr, tmp_path / "rgb_nieve.png")
-
-
-@pytest.fixture
-def tmp_png_thermal_para_ndsi(tmp_path: Path) -> Path:
-    """
-    Thermal lineal: el parche que en el RGB es 'nieve' aquí tiene B11 bajo
-    (la nieve es muy reflectiva en visible pero ABSORBE en SWIR1 → B11 bajo).
-    Esto debería dar NDSI > 0.4 → píxel marcado como nieve.
-    """
-    arr = np.full((100, 100, 3), 60, dtype=np.uint8)
-    # Sobre el parche, canal G (B11) muy bajo
-    arr[20:60, 20:60, 1] = 10
-    return _save_png(arr, tmp_path / "thermal_ndsi.png")
-
-
 # ---------------------------------------------------------------
 # Config volcán dummy
 # ---------------------------------------------------------------
