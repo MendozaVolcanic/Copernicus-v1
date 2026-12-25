@@ -120,7 +120,6 @@ Sentinel-2 + Landsat 8/9, con change detection automático diario y predicción 
 ### Visores nuevos del dashboard
 - `docs/change_detection.html` — zona-stats cards, history bar chart, badges consistencia
 - `docs/experimental/cog_viewer.html` — Leaflet + Microsoft Planetary Computer STAC (tiles en vivo)
-- `docs/experimental/alta_resolucion.html` — links Planet Explorer + Vantor (Maxar rebranding)
 - `docs/ayuda.html` — manual de uso con explicación sensores, bandas, frecuencias
 - `docs/proximas_pasadas.html` — predicción próximas pasadas con countdown en vivo
 - `docs/gif_builder.html` — constructor GIF interactivo client-side (gif.js)
@@ -205,8 +204,7 @@ Copernicus-v1/
 │   ├── change_detection.html               Visor change detection
 │   ├── fechas_disponibles_copernicus.json  Índice global fechas (1.329)
 │   ├── experimental/
-│   │   ├── cog_viewer.html                 Leaflet + Planetary Computer
-│   │   └── alta_resolucion.html            Links Planet/Vantor
+│   │   └── cog_viewer.html                 Leaflet + Planetary Computer
 │   ├── change_detection/
 │   │   ├── change_results.json             Estado actual 49 entidades
 │   │   └── change_history.json             Histórico V2

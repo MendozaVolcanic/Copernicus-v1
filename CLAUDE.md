@@ -16,7 +16,6 @@ Copernicus-v1/
 │   ├── change_detection.html               Estado actual + history
 │   ├── fechas_disponibles_copernicus.json  Índice global de fechas
 │   ├── experimental/cog_viewer.html        Leaflet + Microsoft Planetary Computer
-│   ├── experimental/alta_resolucion.html   Links Planet/Vantor (Maxar rebranding)
 │   ├── change_detection/*.json             Resultados V2 multi-sensor
 │   ├── lib/gif.js + gif.worker.js          Generación GIF browser
 │   ├── plantillas/Cambios_morfologicos.pptx  Plantilla activa "Trabajando para usted"
@@ -49,7 +48,7 @@ Copernicus-v1/
    HTML servido. Desde el 30-ago el enlace lleva `?volcan=<el actual>`, así que el
    contexto ya no se pierde al cruzar. Los tres composites Landsat (RGB, SWIR, THERMAL)
    viven en Landsat-v1.
-6. **Visores extra:** Change Detection, COG Viewer, Alta Resolución, Próximas Pasadas, Constructor GIF, Manual de Ayuda
+6. **Visores extra:** Change Detection, COG Viewer, Próximas Pasadas, Constructor GIF, Manual de Ayuda
 
 ## Reglas de edición (CRÍTICAS)
 
