@@ -781,7 +781,7 @@
     <div id="status-bar">
         <div class="status-item">
             <strong>Sistema:</strong>
-            <span class="status-badge badge-active" id="system-status">Operativo</span>
+            <span class="status-badge badge-active" id="system-status">Cargando...</span>
         </div>
         
         <div class="action-buttons">
@@ -1548,7 +1548,7 @@
             
             // Primero el JSON global de fechas: loadTimeline() lo usa como
             // fuente unica (la misma que la Sala de Monitoreo).
-            await cargarFechasDisponiblesCopernicus(currentVolcano);
+            const hayDatos = await cargarFechasDisponiblesCopernicus(currentVolcano);
 
             await loadTimeline();
 
@@ -1564,8 +1564,11 @@
                 document.getElementById('gif-thermal-container').innerHTML = '<div class="loading-spinner"></div>';
             }
             
-            document.getElementById('system-status').textContent = 'Operativo';
-            document.getElementById('system-status').className = 'status-badge badge-active';
+            const estado = document.getElementById('system-status');
+            estado.textContent = hayDatos ? 'Operativo' : 'Sin conexión a los datos';
+            estado.className = 'status-badge' + (hayDatos ? ' badge-active' : '');
+            estado.style.background = hayDatos ? '' : '#b91c1c';
+            estado.style.color = hayDatos ? '' : '#fff';
             // Mostrar la fecha REAL de la imagen más reciente del sistema
             // (de cualquier volcán), no la fecha del navegador.
             actualizarBannerUltimaImagen();
@@ -1646,10 +1649,13 @@
                     const data = await response.json();
                     fechasDisponiblesCopernicus = data;
                     console.log(' Fechas Copernicus cargadas:', fechasDisponiblesCopernicus);
+                    return true;
                 }
+                return false;
             } catch (error) {
                 console.error('Error cargando fechas Copernicus:', error);
                 fechasDisponiblesCopernicus = {};
+                return false;
             }
         }
 
@@ -2203,6 +2209,7 @@
                 try {
                     const metadataUrl = `${REPO_BASE}/docs/sentinel2/${encodeURIComponent(volcan)}/metadata.csv?t=${Date.now()}`;
                     const response = await fetch(metadataUrl);
+                    if (!response.ok) throw new Error('metadata.csv ' + response.status);
                     const csvText = await response.text();
                     const lines = csvText.trim().split('\n');
 
@@ -2213,6 +2220,7 @@
                 } catch (e) {
                     console.error(`Error obteniendo fecha de ${volcan}:`, e);
                 }
+                if (zonaSelect.value !== zona) return;   // cambiaron de zona mientras cargaba
 
                 const esNueva = esNuevaHoy(volcan, ultimaFecha);
                 panel.style.cssText = `background: #161b22; border-radius: 4px; padding: 8px; ${bordeNuevoHTML(esNueva)}`;
@@ -2268,6 +2276,9 @@
                         };
                         thermalImgMV.onerror = () => { renderNoDisponible(thermalId); };
                         thermalImgMV.src = thermalUrl;
+                    } else {
+                        renderNoDisponible(`rgb-${volcan}`, 'Sin datos');
+                        renderNoDisponible(`thermal-${volcan}`, 'Sin datos');
                     }
                 } catch (e) {
                     renderNoDisponible(`rgb-${volcan}`, 'Error');
@@ -2562,12 +2573,21 @@
             // Placeholder local si el GIF no existe (sin red, sin dependencia
             // externa). Reemplaza la <img> por un div 'no-image' en su lugar,
             // igual que el resto del dashboard (createElement + textContent).
+            // Se OCULTA la <img>, no se reemplaza: al sacarla del DOM, el volcan
+            // siguiente no la encontraba y quedaba la imagen del anterior.
+            const limpiarTimelapse = (img) => {
+                img.style.display = '';
+                img.parentNode.querySelectorAll('.no-timelapse').forEach(d => d.remove());
+            };
+            limpiarTimelapse(imgRGB);
+            limpiarTimelapse(imgThermal);
             const placeholderTimelapse = (img) => {
-                if (!img || !img.parentNode) return;
+                limpiarTimelapse(img);
+                img.style.display = 'none';
                 const div = document.createElement('div');
-                div.className = 'no-image';
+                div.className = 'no-image no-timelapse';
                 div.textContent = 'Timelapse no disponible';
-                img.parentNode.replaceChild(div, img);
+                img.parentNode.insertBefore(div, img);
             };
             imgRGB.onerror = () => placeholderTimelapse(imgRGB);
             imgThermal.onerror = () => placeholderTimelapse(imgThermal);
@@ -3021,11 +3041,24 @@
         }
         
         function cargarMetadatosComparacion(fecha, lado) {
-            const metadataPath = `${REPO_BASE}/docs/sentinel2/${encodeURIComponent(volcanActual)}/metadata.csv`;
-            
+            const volcan = volcanActual;
+            const metadataPath = `${REPO_BASE}/docs/sentinel2/${encodeURIComponent(volcan)}/metadata.csv`;
+            // Vaciar primero: si el archivo no llega, no deben quedar las nubes del
+            // volcan anterior bajo el nombre de este.
+            for (const panel of ['rgb', 'thermal']) {
+                for (const campo of ['fecha', 'sensor', 'clouds']) {
+                    const e = document.getElementById(`meta-${lado}-${panel}-${campo}`);
+                    if (e) e.textContent = '—';
+                }
+            }
+
             fetch(metadataPath)
-                .then(response => response.text())
+                .then(response => {
+                    if (!response.ok) throw new Error('metadata.csv ' + response.status);
+                    return response.text();
+                })
                 .then(csv => {
+                    if (volcan !== volcanActual) return;   // ya se cambio de volcan
                     const lineas = csv.split('\n');
                     let metadataRGB = null;
                     let metadataThermal = null;

@@ -340,6 +340,51 @@ jobs:
         with:
           path: '_site'
 
+      # Pages falla por causas pasajeras (11 de 59 corridas desde nov-2026) y nada
+      # lo repetia hasta la proxima imagen: un segundo intento tras una pausa.
       - name: Deploy a GitHub Pages
         id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+
+      - name: Pausa antes de reintentar Pages
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 90
+
+      - name: Deploy a GitHub Pages (segundo intento)
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+  # ===============================================================
+  # AVISO: descargas lanzadas por vigilante.yml
+  # ===============================================================
+  # alerta_cron_caido.yml escucha con 'workflow_run', y GitHub no emite ese evento
+  # para corridas creadas con GITHUB_TOKEN. Las que lanza el vigilante fallaron el
+  # 18 y el 23-dic-2026 sin aviso. Las programadas ya las cubre esa alarma.
+  avisar_fallo:
+    needs: [detectar, descarga, consolidar]
+    if: ${{ failure() && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Abrir o comentar Issue de fallo
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          WF_NAME: ${{ github.workflow }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          TITULO="🔴 Cron caido: ${WF_NAME}"
+          CUERPO="La descarga **${WF_NAME}** lanzada por el vigilante termino con error. Run: ${RUN_URL}"
+          gh label create cron-failure --color B60205 2>/dev/null || true
+          NUM=$(gh issue list --state open --label cron-failure --json number,title \
+                --jq "[.[] | select(.title == \"${TITULO}\")][0].number // empty")
+          if [ -n "${NUM}" ]; then
+            gh issue comment "${NUM}" --body "${CUERPO}"
+          else
+            gh issue create --title "${TITULO}" --label cron-failure --body "${CUERPO}"
+          fi

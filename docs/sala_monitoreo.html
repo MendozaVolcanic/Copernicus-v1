@@ -473,6 +473,20 @@ function normalizarGrupo(z) {
   return Object.prototype.hasOwnProperty.call(GRUPOS, z) ? z : null;
 }
 const MITAD_ROTACION_MS = ROTACION_SENSOR_MS / 2;   // 30s: mitad del minuto S2
+// Indice S2: primero el repo (raw), que se actualiza con cada descarga; Pages queda
+// de respaldo. Pages fallo 11 de 59 veces desde nov-2026 y congelaba la Sala.
+async function traerFechasS2() {
+  for (const base of [REPO_BASE + '/docs/', '']) {
+    try {
+      const r = await fetch(base + 'fechas_disponibles_copernicus.json?t=' + Date.now(),
+                            { signal: AbortSignal.timeout(15000) });
+      if (r.ok) return await r.json();
+    } catch (e) { /* probar la siguiente fuente */ }
+  }
+  throw new Error('sin indice S2');
+}
+// Anticache por hora: con Date.now() cada cambio de sensor volvia a bajar todo.
+const selloImagen = () => Math.floor(Date.now() / 3600000);
 const LANDSAT_JSON_URL = `${REPO_LANDSAT_BASE}/docs/fechas_disponibles_landsat.json`;
 // Prediccion de proximas pasadas (cuenta regresiva por tarjeta).
 // S2 vive en este repo; Landsat en el repo externo (raw).
@@ -540,8 +554,7 @@ if (new URLSearchParams(location.search).get('rotate') === '1') {
 // ============================================================
 async function init() {
   try {
-    const r = await fetch('fechas_disponibles_copernicus.json?t=' + Date.now());
-    fechasS2 = await r.json();
+    fechasS2 = await traerFechasS2();
   } catch (e) {
     document.getElementById('footer-status').textContent = 'Error cargando JSON S2';
   }
@@ -588,6 +601,8 @@ async function init() {
   setInterval(actualizarReloj, 1000);
   setInterval(tickRotacion, 1000);
   setInterval(refrescarDatos, REFRESCO_DATOS_MS);
+  vigilarVersion();
+  setInterval(vigilarVersion, 5 * 60 * 1000);
   // Refresca la cuenta regresiva (componente compartido countdown.js). El sensor
   // se resuelve en cada tick porque la Sala rota entre S2 y Landsat.
   CountdownPasadas.iniciarTick(60000, () => sensorActual);
@@ -630,7 +645,11 @@ function firmaUltimasFechas() {
 // borrado por retencion no se anuncie como novedad.
 function detectarNuevas(mapaViejo, mapaNuevo) {
   const nuevas = [];
+  // Si un sensor no tenia ningun dato (la Sala partio sin red), lo que llega es la
+  // linea base y no una novedad: antes anunciaba 94 imagenes nuevas falsas.
+  const conBase = new Set(Object.keys(mapaViejo).map(k => k.split(' ')[0]));
   for (const k of Object.keys(mapaNuevo)) {
+    if (!conBase.has(k.split(' ')[0])) continue;
     const antes = mapaViejo[k];
     if (!antes || mapaNuevo[k] > antes) nuevas.push(k + ' ' + mapaNuevo[k]);
   }
@@ -639,6 +658,25 @@ function detectarNuevas(mapaViejo, mapaNuevo) {
 
 let firmaActualS2 = '';
 let mapaActual = {};
+
+// Version publicada: si cambia el codigo de la Sala, la pantalla se recarga sola.
+// Antes solo lo hacia cada 6 h y un arreglo tardaba eso en llegar al muro. Exige ver
+// lo mismo dos veces (la CDN puede alternar versiones) y no corta una alerta sonora.
+let versionBase = null, versionVista = null;
+async function vigilarVersion() {
+  try {
+    const partes = await Promise.all(['sala_monitoreo.html', 'volcanes.js', 'countdown.js'].map(async f => {
+      const r = await fetch(f + '?v=' + Date.now(), { signal: AbortSignal.timeout(20000) });
+      if (!r.ok) throw new Error(f + ' ' + r.status);
+      // la fecha de generacion de volcanes.js cambia sin que cambie el contenido
+      return (await r.text()).replace(/^\/\/ Generado:.*$/m, '');
+    }));
+    const v = partes.join('\n');
+    if (versionBase === null) versionBase = v;
+    else if (v !== versionBase && v === versionVista && !SecuenciaAlerta.activa()) location.reload();
+    versionVista = v;
+  } catch (e) { /* sin red: se reintenta en 5 min */ }
+}
 
 function seleccionarZona(z) {
   zonaActual = z;
@@ -772,14 +810,14 @@ function aplicarVistaZoom(mostrarZoom) {
   vistaZoomActiva = mostrarZoom;
   cardsConZoom.forEach(d => {
     const entidad = mostrarZoom ? d.zoom : d.padre;
-    cargarImagenesVolcan(entidad, d.badgeFecha, d.subRGB, d.subTH, d.card);
-    if (mostrarZoom) {
+    // El rotulo aparece cuando la imagen del crater ya esta puesta, no antes.
+    d.chip.style.display = 'none';
+    cargarImagenesVolcan(entidad, d.badgeFecha, d.subRGB, d.subTH, d.card, () => {
+      if (!mostrarZoom) return;
       const motivo = (CFG[d.zoom] && CFG[d.zoom].motivo) || 'Vista de detalle';
       d.chip.textContent = '🔍 ' + motivo;
       d.chip.style.display = '';
-    } else {
-      d.chip.style.display = 'none';
-    }
+    });
   });
 }
 
@@ -831,6 +869,8 @@ function crearCard(volcan) {
   body.appendChild(subTH);
   card.appendChild(body);
 
+  mostrarPlaceholder(subRGB, 'Cargando…');
+  mostrarPlaceholder(subTH, 'Cargando…');
   document.getElementById('grid').appendChild(card);
   cargarImagenesVolcan(volcan, badgeFecha, subRGB, subTH, card);
 
@@ -846,15 +886,15 @@ function crearCard(volcan) {
   }
 }
 
-async function cargarImagenesVolcan(volcan, badgeFecha, subRGB, subTH, card) {
+async function cargarImagenesVolcan(volcan, badgeFecha, subRGB, subTH, card, alCargar) {
   let fecha = null, urlRGB = null, urlTH = null;
 
   if (sensorActual === 's2') {
     const fechas = fechasS2 && fechasS2[volcan];
     if (fechas && fechas.length > 0) {
       fecha = fechas[fechas.length - 1];
-      urlRGB = `${REPO_BASE}/docs/sentinel2/${encodeURIComponent(volcan)}/${fecha}_RGB.png?t=${Date.now()}`;
-      urlTH  = `${REPO_BASE}/docs/sentinel2/${encodeURIComponent(volcan)}/${fecha}_ThermalFalseColor.png?t=${Date.now()}`;
+      urlRGB = `${REPO_BASE}/docs/sentinel2/${encodeURIComponent(volcan)}/${fecha}_RGB.png?t=${selloImagen()}`;
+      urlTH  = `${REPO_BASE}/docs/sentinel2/${encodeURIComponent(volcan)}/${fecha}_ThermalFalseColor.png?t=${selloImagen()}`;
     }
   } else {
     const fechas = fechasLandsat && fechasLandsat[volcan];
@@ -871,7 +911,7 @@ async function cargarImagenesVolcan(volcan, badgeFecha, subRGB, subTH, card) {
       fecha = todas[todas.length - 1];
       // Anticache: la L2 reemplaza a la L1 con el MISMO nombre de archivo; sin
       // esto el navegador del kiosko puede seguir mostrando la L1 vieja.
-      const tLs = Date.now();
+      const tLs = selloImagen();
       urlRGB = `${REPO_LANDSAT}/${encodeURIComponent(volcan)}/${fecha}_RGB.png?t=${tLs}`;
       urlTH  = `${REPO_LANDSAT}/${encodeURIComponent(volcan)}/${fecha}_SWIR.png?t=${tLs}`;
     }
@@ -907,13 +947,13 @@ async function cargarImagenesVolcan(volcan, badgeFecha, subRGB, subTH, card) {
     }
   }
 
-  if (urlRGB) cargarImgEnSub(urlRGB, subRGB, 'Color Verdadero', volcan);
+  if (urlRGB) cargarImgEnSub(urlRGB, subRGB, 'Color Verdadero', volcan, alCargar);
   else        mostrarPlaceholder(subRGB, 'sin datos');
   if (urlTH) cargarImgEnSub(urlTH, subTH, 'SWIR', volcan);
   else       mostrarPlaceholder(subTH, 'sin datos');
 }
 
-function cargarImgEnSub(url, sub, labelTexto, volcan) {
+function cargarImgEnSub(url, sub, labelTexto, volcan, alCargar) {
   const img = new Image();
   img.crossOrigin = 'anonymous';
   // alt para accesibilidad y fallback visible si la imagen no carga
@@ -925,6 +965,7 @@ function cargarImgEnSub(url, sub, labelTexto, volcan) {
     label.textContent = labelTexto;
     sub.appendChild(img);
     sub.appendChild(label);
+    if (alCargar) alCargar();
   };
   img.onerror = () => mostrarPlaceholder(sub, 'No disponible');
   img.src = url;
@@ -981,18 +1022,15 @@ function esNuevaHoy(volcan, sensor, f) {
 }
 
 // === INDICADOR DE ESTADO GLOBAL (kiosko desatendido) ===
-// Edad, en dias, de la imagen MAS reciente de todo el set (max de la ultima
-// fecha por volcan, sobre S2 y Landsat). Devuelve null si no hay ninguna fecha.
-function edadMaximaDatosDias() {
+// Edad, en dias, de la imagen MAS reciente de UN sensor. Se mide por separado: con
+// el maximo de los dos, Landsat al dia tapaba un Sentinel-2 detenido (y viceversa).
+// Devuelve null si no hay ninguna fecha.
+function edadDatosDias(obj) {
   let masReciente = null;  // 'YYYY-MM-DD'
-  for (const obj of [fechasS2, fechasLandsat]) {
-    if (!obj) continue;
-    for (const v of Object.keys(obj)) {
-      const lista = obj[v];
-      if (lista && lista.length) {
-        const ult = lista[lista.length - 1];   // listas ascendentes
-        if (!masReciente || ult > masReciente) masReciente = ult;
-      }
+  for (const lista of Object.values(obj || {})) {
+    if (lista && lista.length) {
+      const ult = lista[lista.length - 1];   // listas ascendentes
+      if (!masReciente || ult > masReciente) masReciente = ult;
     }
   }
   if (!masReciente) return null;
@@ -1021,11 +1059,15 @@ function actualizarIndicadorStale() {
     return;
   }
 
-  const edad = edadMaximaDatosDias();
-  if (edad !== null && edad > DIAS_STALE) {
+  const avisos = [];
+  for (const [nombre, obj] of [['Sentinel-2', fechasS2], ['Landsat', fechasLandsat]]) {
+    const edad = edadDatosDias(obj);
+    if (edad === null) avisos.push(nombre + ' sin datos');
+    else if (edad > DIAS_STALE) avisos.push(nombre + ': última imagen hace ' + edad + ' días');
+  }
+  if (avisos.length) {
     band.classList.add('visible');
-    band.textContent = '⚠️ DATOS DESACTUALIZADOS · imagen más reciente hace ' +
-                       edad + ' día' + (edad === 1 ? '' : 's');
+    band.textContent = '⚠️ DATOS DESACTUALIZADOS · ' + avisos.join(' · ');
     return;
   }
 
@@ -1274,7 +1316,7 @@ function mostrarAvisoNueva(nuevas) {
 async function refrescarDatos() {
   try {
     const [rS2, rL] = await Promise.allSettled([
-      fetch('fechas_disponibles_copernicus.json?t=' + Date.now()).then(r => r.json()),
+      traerFechasS2(),
       fetch(LANDSAT_JSON_URL + '?t=' + Date.now()).then(r => r.json())
     ]);
     if (rS2.status === 'fulfilled') fechasS2 = rS2.value;
