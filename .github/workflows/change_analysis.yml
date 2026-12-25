@@ -31,7 +31,7 @@ jobs:
           python-version: '3.11'
 
       - name: Instalar dependencias
-        run: pip install numpy Pillow
+        run: pip install -r requirements.txt rasterio
 
       - name: Checkout Landsat-v1 (segundo sensor)
         uses: actions/checkout@v5
@@ -88,6 +88,13 @@ jobs:
             echo "Mirova data no disponible"
           fi
 
+      # Clasificacion de nube oficial, desde la copia publica en AWS: no gasta cuota
+      # de Copernicus. Si falla, el analisis sigue con la regla de color y lo dice.
+      - name: Bajar clasificacion de nube (SCL)
+        run: python scripts/bajar_scl.py --minutos 10
+        timeout-minutes: 12
+        continue-on-error: true
+
       - name: Ejecutar Change Analysis
         run: python change_analysis.py
 
@@ -95,6 +102,7 @@ jobs:
         run: |
           git config user.name "ChangeAnalysisBot"
           git config user.email "change@copernicus.com"
+          git add docs/sentinel2/*/*_SCL.png 2>/dev/null || true
           git add docs/change_detection/change_results.json docs/change_detection/change_history.json 2>/dev/null || true
           if git diff --quiet --staged 2>/dev/null; then
             echo "Sin cambios en resultados"
