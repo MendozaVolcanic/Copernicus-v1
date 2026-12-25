@@ -1,6 +1,72 @@
 # STATUS — Copernicus-v1
 
-## Auditoría (2026-12-25)
+## 0. Traspaso (cierre del 2026-12-25, 07:40 UTC)
+
+Se trabaja en `C:\dev\Copernicus-v1` (clon parcial y liviano). Rama `main`, sin trabajo en curso al cerrar.
+
+### a. Todo en una pantalla
+| Qué | Estado | Evidencia |
+|---|---|---|
+| Sala: 4 grupos parejos y Prioritarios | Publicado | PR 8; 262 y 348 px por imagen a 1080x1920 |
+| Aviso de imagen nueva que tapaba la Sala | Corregido y publicado | PR 9; banda de 34 px |
+| 14 volcanes recentrados, S2 y Landsat | Publicado | PR 8 y Landsat-v1 PR 2; `tasks/CENTROS_2026-12-24.md` |
+| Imágenes rehechas | S2 completo; Landsat con 9 escenas antiguas, que se conservan | comparación de blobs |
+| Auditoría con verificación independiente | Terminada: 105 hallazgos, 71 verificados | síntesis local, ver abajo |
+| Arreglos de Sala, panel, Cambios y avisos | Publicados | PR 11 |
+| Cron externo del vigilante | Funcionando (el bloque del 16-dic que lo da por pendiente es histórico) | corridas `workflow_dispatch` cada 15 min |
+| Detección de cambios | **Sin tocar**: es lo siguiente | frente C y verificador V3 |
+
+Síntesis: `C:\Users\nmend\OneDrive\Escritorio\claude\Automatizacion web\_auditorias\2026-12-25_copernicus\SINTESIS.md`.
+
+### b. Decisiones que espera el dueño
+| # | Pregunta | Opciones | Recomendación |
+|---|---|---|---|
+| 1 | Credencial de la cuenta 1 y saldo de la cuenta 2 | renovar y revisar en Copernicus Data Space | Antes del 27-dic; sólo puede hacerlo el dueño |
+| 2 | Centro de Copahue | dejar la cadena de cráteres, o centrar en el cráter activo (a 72 % del radio) | Dejarlo: tiene vista zoom del cráter |
+| 3 | Centro de Cay | dejarlo, o correrlo unos 100 m para no rozar la pasada vecina | Correrlo en enero, con cuota nueva; rehace sus imágenes |
+| 4 | Ficha de transparencia (Resolución 372) | entregar titularidad, acto administrativo y canal de consulta | Entregarlos y redactarla después del detector |
+| 5 | `ESPEC_REVISION_TURNO_OVDAS.md` y `docs/revision_turno.html` | publicar o mantener fuera de git | Fuera de git: el repo es público y describen un flujo interno. Respaldo en `Automatizacion web\_respaldo_copernicus`, junto con `centros_nuevos_2026-12-24.jpg` |
+
+### c. Lo aprendido
+- Propio: una pantalla se prueba con **cada banda y aviso visible**, no sólo en su estado normal (PR 9).
+- Propio: mover un centro puede meter una pasada vecina que apenas roza el encuadre (Cay). Revisar huellas antes.
+- Propio: el buscador trae 50 resultados sin paginar; un re-render de 45 días puede no llegar a las fechas viejas.
+- Propio: en este clon, `git ls-tree -l` y un push sin `git fetch` previo se ponen a bajar imágenes.
+- General: el texto de un mensaje de error no es la causa («cuenta sin PU» era una credencial rechazada).
+- General: una cuota o límite anotado en un documento se confirma en la fuente antes de gastar (30.000 contra 10.000).
+- General: tras un proceso por lotes en verde, comparar archivo por archivo qué cambió de verdad.
+
+### d. Problemas abiertos e hipótesis
+- CONFIRMADO: la detección no reconoce la mayoría de las nubes y publicó NORMAL focos reales (Villarrica 23-nov, Nicanor 24-oct).
+- CONFIRMADO: ningún workflow corre las pruebas; revertir 9 defensas térmicas las deja en verde.
+- CONFIRMADO: análisis, índices y rerender pueden terminar en verde sin haber subido nada.
+- CONFIRMADO: la hora de paso S2 se anuncia 9 a 29 min antes (Láscar 14:49 UTC, el panel dice 14:27).
+- CONFIRMADO: `redescargar_todos_volcanes.yml` borra 6 productos y repone 3. No usarlo.
+- SOSPECHA: la cuenta 2 se agota entre el 27 y el 29-dic (estimación, unas 9.200 de 10.000 PU).
+- SOSPECHA: 13 térmicas Landsat quedaron idénticas por ser nube fría de un solo color.
+- SOSPECHA: el segundo intento de Pages y el aviso de descargas del vigilante funcionan; no se han visto ante una falla real.
+
+### e. Cerrado, no rehacer
+- **Pasadas parciales: se publican tal como quedaron** (aprobado por Nicolás el 2026-12-25). No filtrar ni retirar por poco dato (PR 12).
+- Frase fija del PPT: se deja; el PPT se revisa antes de usarlo (decidido por Nicolás el 2026-12-25).
+- La carpeta de OneDrive está vacía a propósito desde el 2026-09-20.
+- «Calor no visible» de la auditoría de calidad: en 4 de 4 escenas era nube o nieve brillante, no calor.
+- Repetir el re-render Landsat no cambia las 9 escenas antiguas: falló dos veces, por cobertura.
+
+### f. Prompt para la próxima sesión
+```text
+/retomar
+Proyecto Copernicus-v1 en C:\dev\Copernicus-v1. Lee CLAUDE.md, el bloque 0 de STATUS.md y la SINTESIS de la auditoría del
+2026-12-25; después C_deteccion\INFORME.md y V3\INFORME.md. Comprueba contra el remoto antes de creerle a nada.
+Trabajo: detección de cambios. Primero un plan (writing-plans) y pruebas en rojo con casos reales (test-driven-development):
+1) máscara de nube, S2 y Landsat, midiendo la cuota que agregue; 2) que el filtro de nieve no borre focos; 3) que un foco
+visible no quede NORMAL por la regla de consistencia; 4) umbrales y Mahalanobis, sólo con Nicolás.
+Casos: Villarrica 23-nov, vista Nicanor 24-oct y las seis ALERTA por cruce que eran nube.
+Antes de programar, muestra el plan y espera aprobación. No gastes cuota de Copernicus: no lances rerender ni descargas.
+No retires ni filtres pasadas parciales. Si la sesión no alcanza, cierra al terminar un paso completo y con sus pruebas en verde.
+```
+
+## 0-prev. Auditoría (2026-12-25)
 105 hallazgos, 71 verificados. Síntesis y orden de arreglo en el equipo local:
 `Automatizacion web\_auditorias\2026-12-25_copernicus\SINTESIS.md`. Corregidos: PR 9, 10 y 11.
 - **La detección de cambios no debe usarse para priorizar**: no reconoce la mayoría de las nubes y publicó NORMAL focos reales.
