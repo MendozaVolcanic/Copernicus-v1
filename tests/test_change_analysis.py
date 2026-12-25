@@ -19,7 +19,6 @@ from change_analysis import (
     calcular_nhi_landsat,
     calcular_vrp_estimado,
     calcular_vrp_real,
-    filtro_ndsi_glaciar,
     calcular_mahalanobis,
 )
 
@@ -143,29 +142,6 @@ def test_vrp_real_es_lineal_en_area_pixel(tmp_swir_raw_npz_con_lava):
                                 area_pixel_m2=900.0)
     ratio = res_l8["vrp_calibrado_mw"] / max(res_s2["vrp_calibrado_mw"], 1e-9)
     assert abs(ratio - 900.0 / 400.0) < 0.01
-
-
-# ----------------------------- NDSI (filtro glaciar) -------------------------
-
-def test_ndsi_excluye_parche_nieve(tmp_png_rgb_con_nieve, tmp_png_thermal_para_ndsi):
-    """
-    Parche blanco en RGB (alto B03) + B11 bajo en thermal → NDSI alto → enmascarado.
-    La máscara devuelta es True donde NO hay nieve. El parche debe ser False.
-    """
-    mascara = filtro_ndsi_glaciar(
-        str(tmp_png_rgb_con_nieve),
-        str(tmp_png_thermal_para_ndsi),
-    )
-    assert mascara is not None
-    assert mascara.shape == (100, 100)
-    # En el centro del parche (30, 30) debe ser False (es nieve)
-    assert mascara[30, 30] == False, (  # noqa: E712
-        "El píxel del parche de nieve debió ser marcado como nieve (False)"
-    )
-    # Fuera del parche debe ser True (no es nieve)
-    assert mascara[80, 80] == True, (  # noqa: E712
-        "Fondo verde no debió ser marcado como nieve"
-    )
 
 
 # ----------------------------- Mahalanobis ----------------------------------

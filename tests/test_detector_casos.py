@@ -92,3 +92,66 @@ def test_mediana_ignora_los_pixeles_tapados():
     tapados = np.array([[[False]], [[False]], [[True]]])
     mediana, hay = ca.mediana_valida(pila, tapados)
     assert mediana[0, 0].tolist() == [15, 15, 15] and hay.all()
+
+
+# ----------------------------- Focos ----------------------------------------
+
+@pytest.mark.parametrize("volcan,fecha,px,m2", [
+    ("Villarrica", "2026-11-23", 254, 1588),
+    ("Nevados_de_Chillan_Crater_Nicanor", "2026-10-24", 224, 2016),
+])
+def test_foco_completo(volcan, fecha, px, m2, caso):
+    r = caso(volcan, fecha).analizar()
+    assert r["nhi_stats"]["n_hot_pixels_nhi"] == px
+    assert r["nhi_stats"]["n_hot_pixels_nhi_strict"] > 0
+    assert r["foco"]["area_m2"] == pytest.approx(m2, abs=1)
+
+
+def test_foco_sobre_nieve_no_pierde_pixeles(caso):
+    r = caso("Mocho-Choshuenco", "2026-12-15", foco_px=24).analizar()
+    assert r["nhi_stats"]["n_hot_pixels_nhi"] == 576
+
+
+@pytest.mark.parametrize("volcan,fecha", [("Guallatiri", "2026-12-21"), ("Tatara-San Pedro", "2026-12-13")])
+def test_borde_de_nube_no_es_foco(volcan, fecha, caso):
+    c = caso(volcan, fecha)
+    assert c.calientes.sum() > 40
+    assert c.analizar()["foco"] is None
+
+
+def test_foco_en_un_claro_de_escena_tapada(caso):
+    r = caso("Villarrica", "2026-11-23", solo_crater=True).analizar()
+    assert r["nube_pct"] > 80 and r["foco"] is not None
+    assert r["estado"] == "ATENCION"
+
+
+FOCO = {"area_m2": 1588, "area_saturada_m2": 400, "fila": 396, "columna": 394}
+
+
+@pytest.mark.parametrize("estado,consistente,foco,esperado", [
+    ("ATENCION", False, FOCO, "ATENCION"),
+    ("ALERTA", False, FOCO, "ATENCION"),
+    ("ATENCION", False, None, "NORMAL"),
+    ("ALERTA", False, None, "ATENCION"),
+    ("ALERTA", True, FOCO, "ALERTA"),
+])
+def test_consistencia(estado, consistente, foco, esperado):
+    assert ca.aplicar_consistencia(estado, "x", consistente, foco)[0] == esperado
+
+
+@pytest.mark.parametrize("volcan,fecha", [
+    ("Villarrica", "2026-11-23"), ("Nevados_de_Chillan_Crater_Nicanor", "2026-10-24")])
+def test_titular_combinado_nombra_el_foco_y_su_fecha(volcan, fecha, caso):
+    r = caso(volcan, fecha).combinado()
+    assert r["estado"] in ("ATENCION", "ALERTA")
+    assert r["detalle"].startswith("Foco") and fecha in r["detalle"]
+
+
+def test_titular_parte_por_el_foco_aunque_decida_landsat(caso, monkeypatch):
+    c = caso("Villarrica", "2026-11-23")
+    real = ca.analizar_cambio_volcan
+    landsat = {"sensor": "landsat", "estado": "ALERTA", "detalle": "Cambio morfologico", "fecha_nueva": "2026-11-19"}
+    monkeypatch.setattr(ca, "analizar_cambio_volcan",
+                        lambda v, sensor: landsat if sensor == "landsat" else real(v, sensor=sensor))
+    d = c.combinado()["detalle"]
+    assert d.startswith("Foco") and "2026-11-23" in d and "Cambio morfologico" in d
