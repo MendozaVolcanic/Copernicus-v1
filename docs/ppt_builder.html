@@ -235,6 +235,7 @@
 </div>
 
 <script src="lib/jszip.min.js"></script>
+<script src="lib/ppt_lamina.js"></script>
 <script src="volcanes.js"></script>
 <script>
 // ============================================================
@@ -261,9 +262,6 @@ const ZONAS = {
 // 14 más riesgosos (ranking SERNAGEOMIN) — desde volcanes.js
 const RIESGOSOS = window.VOLCANES_RIESGOSOS.map(v => v.nombre);
 
-const MESES_ES = ['enero','febrero','marzo','abril','mayo','junio',
-                  'julio','agosto','septiembre','octubre','noviembre','diciembre'];
-
 // ============================================================
 // ESTADO
 // ============================================================
@@ -278,20 +276,6 @@ let pptFileName = 'Evaluacion_Multi_Volcan.pptx';
 // ============================================================
 // UTILIDADES
 // ============================================================
-function formatearFechaES(fechaStr) {
-  // 'YYYY-MM-DD' -> '02 diciembre'
-  try {
-    const [y,m,d] = fechaStr.split('-').map(Number);
-    return `${String(d).padStart(2,'0')} ${MESES_ES[m-1]}`;
-  } catch { return fechaStr; }
-}
-
-function escapeXML(s) {
-  return String(s)
-    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
-    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
-}
-
 function log(msg, cls='') {
   const el = document.getElementById('log');
   const line = document.createElement('div');
@@ -444,57 +428,6 @@ document.getElementById('btn-recargar').addEventListener('click', async () => {
 });
 
 // ============================================================
-// CONSTRUCCIÓN DEL SLIDE XML
-// ============================================================
-// Tomamos el slide1.xml de la plantilla como base y reemplazamos:
-//  - Subtítulo RGB: "Imágenes Sentinel 2 L2A color verdadero, Time Lapse <D1> → <D2> <AÑO>"
-//  - Subtítulo Thermal: "Imágenes Sentinel 2 L2A Falso color, Time Lapse <D1> → <D2> <AÑO>"
-//  - Footer: "...volcán <NOMBRE> durante el mes de <MES> <AÑO>"
-//
-// Trabajamos directamente sobre el XML como string usando regex específicas que
-// matchean la estructura del template real.
-function construirSlideXml(baseXml, volcan, desde, hasta) {
-  let xml = baseXml;
-  const d1es = formatearFechaES(desde);
-  const d2es = formatearFechaES(hasta);
-  const [yy, mm] = hasta.split('-');
-  const anho = yy;
-  const mes = MESES_ES[parseInt(mm,10) - 1];
-
-  // 1) Subtítulo RGB — match el run con "color verdadero, Time Lapse ..."
-  //    En el template: " 2 L2A color verdadero, Time Lapse 02 diciembre – 30 diciembre 2025"
-  xml = xml.replace(
-    /(<a:t>\s*2 L2A color verdadero, Time Lapse )[^<]+(<\/a:t>)/,
-    `$1${escapeXML(`${d1es} – ${d2es} ${anho}`)}$2`
-  );
-
-  // 2) Subtítulo Falso color
-  xml = xml.replace(
-    /(<a:t>\s*2 L2A Falso color, Time Lapse )[^<]+(<\/a:t>)/,
-    `$1${escapeXML(`${d1es} – ${d2es} ${anho}`)}$2`
-  );
-
-  // 3) Footer — reemplazo del nombre del volcán "Tupungatito" y del mes/año
-  //    El template tiene <a:t>Tupungatito</a:t> con err="1". Hay variaciones por
-  //    si el volcán de la plantilla cambió: reemplazamos cualquier <a:t err="1">…</a:t>
-  //    que esté inmediatamente despues del texto "actividad superficial en volcán ".
-  // Buscamos: <a:t>actividad superficial en volcán </a:t> ... <a:t>NOMBRE</a:t>
-  //  y reemplazamos por el nuevo nombre.
-  xml = xml.replace(
-    /(actividad superficial en volc[áa]n\s*<\/a:t>[^<]*<\/a:r>\s*<a:r>[^<]*<a:rPr[^>]*err="1"[^>]*\/>\s*<a:t>)[^<]+(<\/a:t>)/,
-    `$1${escapeXML(volcan)}$2`
-  );
-
-  // 4) Footer — "durante el mes de <mes> <año>"
-  xml = xml.replace(
-    /(<a:t>\s*durante el mes de )[a-záéíóú]+(?:\s+\d{4})?(\s*<\/a:t>)/i,
-    `$1${escapeXML(`${mes} ${anho}`)}$2`
-  );
-
-  return xml;
-}
-
-// ============================================================
 // GENERACIÓN DE GIF EN EL NAVEGADOR (gifenc — preserva anomalías térmicas)
 // ============================================================
 // Por qué gifenc y no gif.js: gif.js (NeuQuant) APLASTA/PIERDE los píxeles rojos
@@ -620,9 +553,8 @@ async function generarPpt() {
     zip.remove('ppt/slides/slide1.xml');
     zip.remove('ppt/slides/_rels/slide1.xml.rels');
 
-    // También limpiamos las imágenes GIF originales (image6/7.gif) para no inflar el output
-    zip.remove('ppt/media/image6.gif');
-    zip.remove('ppt/media/image7.gif');
+    // Y los GIF de relleno del molde
+    PptLamina.gifsMolde(baseSlideXml, baseRelsXml).forEach(ruta => zip.remove(ruta));
 
     // 5) Por cada volcán: generar los GIF EN EL NAVEGADOR (gifenc) desde las PNG
     //    del periodo y construir un slide. La numeración de slide (idxOut) solo
@@ -653,13 +585,12 @@ async function generarPpt() {
       zip.file(`ppt/media/${thmName}`, thmBlob);
 
       // Construir slide XML (con texto reemplazado; desde/hasta = primer/última fecha del período)
-      const slideXml = construirSlideXml(baseSlideXml, v, disp.desde, disp.hasta);
+      const slideXml = PptLamina.construirSlideXml(baseSlideXml, v, disp.desde, disp.hasta);
       const slideName = `slide${idx}.xml`;
       zip.file(`ppt/slides/${slideName}`, slideXml);
 
-      // Construir rels del slide — mapeamos rId2 → rgbName, rId3 → thmName, rId1 → slideLayout3
-      const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout3.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${rgbName}"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${thmName}"/></Relationships>`;
+      // Rels del slide: las del molde, con cada GIF en su imagen
+      const relsXml = PptLamina.construirRelsXml(baseSlideXml, baseRelsXml, rgbName, thmName);
       zip.file(`ppt/slides/_rels/${slideName}.rels`, relsXml);
 
       volcanesOk.push(v);
@@ -771,11 +702,7 @@ async function reescribirPresentation(zip, nSlides, volcanes) {
   // agregamos los nuevos slide1..slideN.
   let relsXml = await zip.file('ppt/_rels/presentation.xml.rels').async('string');
 
-  // Remover Relationship con Type slide existente (el template trae rId5 → slide1.xml)
-  relsXml = relsXml.replace(
-    /<Relationship\s+[^>]*Type="http:\/\/schemas\.openxmlformats\.org\/officeDocument\/2006\/relationships\/slide"[^/]*\/>/g,
-    ''
-  );
+  relsXml = PptLamina.quitarRelsDeSlides(relsXml);
 
   // Insertar nuevos antes de </Relationships>
   let inserts = '';

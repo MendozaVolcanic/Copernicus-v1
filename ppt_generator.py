@@ -17,6 +17,8 @@ import tempfile
 from lxml import etree
 from datetime import datetime
 from pptx import Presentation
+from pptx.oxml.ns import qn
+from pptx.util import Pt
 from PIL import Image
 
 # =========================
@@ -51,12 +53,70 @@ MESES_ES = {
     9: 'septiembre', 10: 'octubre', 11: 'noviembre', 12: 'diciembre'
 }
 
-def formatear_fecha_espanol(fecha_str):
-    try:
-        dt = datetime.strptime(fecha_str, '%Y-%m-%d')
-        return f"{dt.strftime('%d')} {MESES_ES[dt.month]}"
-    except:
-        return fecha_str
+def texto_periodo(desde, hasta):
+    a = datetime.strptime(desde, '%Y-%m-%d')
+    b = datetime.strptime(hasta, '%Y-%m-%d')
+    fin = f"{b.day} de {MESES_ES[b.month]} de {b.year}"
+    if a == b:
+        return fin
+    if a.year != b.year:
+        return f"{a.day} de {MESES_ES[a.month]} de {a.year} al {fin}"
+    if a.month != b.month:
+        return f"{a.day} de {MESES_ES[a.month]} al {fin}"
+    return f"{a.day} al {fin}"
+
+
+def textos_lamina(volcan, desde, hasta):
+    """Texto de cada marca {{...}} del molde. Igual que textosLamina() en
+    docs/lib/ppt_lamina.js: un test compara los dos."""
+    nombre = volcan.replace('_', ' ')
+    fin = datetime.strptime(hasta, '%Y-%m-%d')
+    return {
+        'TITULO': f"{nombre}: cambios morfológicos y anomalías térmicas",
+        'PERIODO': texto_periodo(desde, hasta),
+        'VOLCAN': nombre,
+        'MES': f"{MESES_ES[fin.month]} {fin.year}",
+    }
+
+
+def tamano_titulo(titulo):
+    """24 pt, o menos para que los nombres largos quepan en una linea."""
+    return min(24, 1320 // len(titulo))
+
+
+def llenar_lamina(slide, textos, gif_rgb, gif_falso_color):
+    """Llena la lamina molde de docs/plantillas/Cambios_morfologicos.pptx.
+
+    Las imagenes se buscan por nombre y se cambia solo el archivo al que apuntan:
+    asi conservan posicion, orden y texto alternativo, y el falso color no puede
+    terminar bajo el pie del color verdadero.
+    """
+    figuras = {s.name: s for s in slide.shapes}
+    faltan = {'TITULO', 'GIF_RGB', 'GIF_FALSO_COLOR'} - set(figuras)
+    if faltan:
+        raise ValueError(f"La plantilla no trae: {', '.join(sorted(faltan))}")
+
+    for figura in figuras.values():
+        if not figura.has_text_frame:
+            continue
+        for parrafo in figura.text_frame.paragraphs:
+            for run in parrafo.runs:
+                for marca, texto in textos.items():
+                    run.text = run.text.replace('{{' + marca + '}}', texto)
+        if '{{' in figura.text_frame.text:
+            raise ValueError(f"Marca sin llenar: {figura.text_frame.text}")
+    for run in figuras['TITULO'].text_frame.paragraphs[0].runs:
+        run.font.size = Pt(tamano_titulo(textos['TITULO']))
+
+    rellenos = set()
+    for nombre, gif in (('GIF_RGB', gif_rgb), ('GIF_FALSO_COLOR', gif_falso_color)):
+        blip = figuras[nombre]._element.blipFill.find(qn('a:blip'))
+        rellenos.add(blip.get(qn('r:embed')))
+        _, rid = slide.part.get_or_add_image_part(gif)
+        blip.set(qn('r:embed'), rid)
+    for rid in rellenos:     # al final: un rId liberado antes se reusaria
+        slide.part.rels.pop(rid)
+
 
 def comprimir_gif(input_path, output_path, max_size_mb=1.0, termico=False):
     # FIX 2026-11-15: antes cada cuadro se recuantizaba con ADAPTIVE 64, que
@@ -146,172 +206,9 @@ def generar_ppt(volcan_nombre):
     prs = Presentation(PLANTILLA_PATH)
     slide = prs.slides[0]
     
-    fecha_inicio_es = formatear_fecha_espanol(fecha_inicio)
-    fecha_fin_es = formatear_fecha_espanol(fecha_fin)
-    ano = fecha_fin.split('-')[0]
-    
-    texto_rgb = f"Imagenes Sentinel 2 L2A color verdadero, Time Lapse {fecha_inicio_es} → {fecha_fin_es} {ano}"
-    texto_thermal = f"Imagenes Sentinel 2 L2A Falso color, Time Lapse {fecha_inicio_es} → {fecha_fin_es} {ano}"
-    
-    print(f"    ✏️  Actualizando textos...")
-    textos_ok = 0
-    
-    for shape in slide.shapes:
-        if not hasattr(shape, "text_frame") or not hasattr(shape, "text"):
-            continue
-        
-        texto = shape.text.strip()
-        
-        # Reemplazar texto RGB timelapse
-        if "color verdadero" in texto.lower() and "time lapse" in texto.lower():
-            p = shape.text_frame.paragraphs[0]
-            fmt = None
-            if p.runs:
-                fmt = {'name': p.runs[0].font.name, 'size': p.runs[0].font.size,
-                      'bold': p.runs[0].font.bold, 'italic': p.runs[0].font.italic}
-            p.clear()
-            run = p.add_run()
-            run.text = texto_rgb
-            if fmt:
-                if fmt['name']: run.font.name = fmt['name']
-                if fmt['size']: run.font.size = fmt['size']
-                if fmt['bold'] is not None: run.font.bold = fmt['bold']
-                if fmt['italic'] is not None: run.font.italic = fmt['italic']
-            print(f"       ✅ RGB")
-            textos_ok += 1
-        
-        # Reemplazar texto Thermal timelapse
-        elif "falso color" in texto.lower() and "time lapse" in texto.lower():
-            p = shape.text_frame.paragraphs[0]
-            fmt = None
-            if p.runs:
-                fmt = {'name': p.runs[0].font.name, 'size': p.runs[0].font.size,
-                      'bold': p.runs[0].font.bold, 'italic': p.runs[0].font.italic}
-            p.clear()
-            run = p.add_run()
-            run.text = texto_thermal
-            if fmt:
-                if fmt['name']: run.font.name = fmt['name']
-                if fmt['size']: run.font.size = fmt['size']
-                if fmt['bold'] is not None: run.font.bold = fmt['bold']
-                if fmt['italic'] is not None: run.font.italic = fmt['italic']
-            print(f"       ✅ Thermal")
-            textos_ok += 1
-        
-        # Reemplazar nombre del volcán en texto final
-        elif ("volcán" in texto.lower() or "volcan" in texto.lower() or "volcano" in texto.lower()):
-            import re
-            # Reemplazar TODOS los nombres de volcanes en TODOS los párrafos
-            cambio_realizado = False
-            for volcan_antiguo in VOLCANES_ACTIVOS:
-                if volcan_antiguo.lower() in texto.lower():
-                    # Iterar sobre TODOS los párrafos (no solo el primero)
-                    for p in shape.text_frame.paragraphs:
-                        texto_parrafo = p.text
-                        if volcan_antiguo.lower() in texto_parrafo.lower():
-                            # Reemplazo case-insensitive
-                            patron = re.compile(re.escape(volcan_antiguo), re.IGNORECASE)
-                            texto_nuevo_p = patron.sub(volcan_nombre, texto_parrafo)
-                            
-                            # También reemplazar "mes de [mes] [año]"
-                            # Extraer mes y año de fecha_fin
-                            from datetime import datetime
-                            try:
-                                dt = datetime.strptime(fecha_fin, '%Y-%m-%d')
-                                mes_actual = MESES_ES[dt.month]
-                                ano_actual = dt.year
-                                
-                                # Buscar patrón "mes de [cualquier mes] [año]"
-                                patron_fecha = re.compile(
-                                    r'(mes de )\w+(?: \d{4})?',
-                                    re.IGNORECASE
-                                )
-                                texto_nuevo_p = patron_fecha.sub(
-                                    f"mes de {mes_actual} {ano_actual}",
-                                    texto_nuevo_p
-                                )
-                            except:
-                                pass
-                            
-                            if texto_nuevo_p != texto_parrafo:
-                                # Guardar formato
-                                fmt = None
-                                if p.runs:
-                                    fmt = {'name': p.runs[0].font.name, 'size': p.runs[0].font.size,
-                                          'bold': p.runs[0].font.bold, 'italic': p.runs[0].font.italic}
-                                
-                                # Reemplazar texto
-                                p.clear()
-                                run = p.add_run()
-                                run.text = texto_nuevo_p
-                                
-                                # Restaurar formato
-                                if fmt:
-                                    if fmt['name']: run.font.name = fmt['name']
-                                    if fmt['size']: run.font.size = fmt['size']
-                                    if fmt['bold'] is not None: run.font.bold = fmt['bold']
-                                    if fmt['italic'] is not None: run.font.italic = fmt['italic']
-                                
-                                cambio_realizado = True
-            
-            if cambio_realizado:
-                print(f"       ✅ Nombre volcán actualizado")
-                textos_ok += 1
-    
-    if textos_ok < 2:
-        print(f"    ⚠️  Textos: {textos_ok} (esperados 2-3)")
-    
-    print(f"    🖼️  Reemplazando GIFs...")
-    # Encontrar subtitulos para emparejar cada imagen con su tipo correcto.
-    # Sortear por top fallaba en la plantilla nueva: las dos imagenes tienen
-    # tops casi iguales (2.91 vs 2.92cm) y el sort las invertia.
-    subtitle_rgb = None
-    subtitle_thermal = None
-    for s in slide.shapes:
-        if not s.has_text_frame:
-            continue
-        t = s.text_frame.text.lower()
-        if "color verdadero" in t and "time lapse" in t:
-            subtitle_rgb = s
-        elif "falso color" in t and "time lapse" in t:
-            subtitle_thermal = s
+    llenar_lamina(slide, textos_lamina(volcan_nombre, fecha_inicio, fecha_fin),
+                  gif_rgb_final, gif_thermal_final)
 
-    shapes_img = [s for s in slide.shapes if s.shape_type == 13]
-
-    def proximidad_centro(pic, sub):
-        """Distancia horizontal entre centros de imagen y subtitulo"""
-        pic_cx = pic.left + pic.width / 2
-        sub_cx = sub.left + sub.width / 2
-        return abs(pic_cx - sub_cx)
-
-    if len(shapes_img) >= 2 and subtitle_rgb is not None and subtitle_thermal is not None:
-        # Emparejar por proximidad horizontal con subtitulos
-        pic_rgb = min(shapes_img, key=lambda p: proximidad_centro(p, subtitle_rgb))
-        pic_thermal = next(p for p in shapes_img if p is not pic_rgb)
-
-        rgb_pos = (pic_rgb.left, pic_rgb.top, pic_rgb.width, pic_rgb.height)
-        pic_rgb.element.getparent().remove(pic_rgb.element)
-        slide.shapes.add_picture(gif_rgb_final, *rgb_pos)
-        print(f"       ✅ RGB")
-
-        thermal_pos = (pic_thermal.left, pic_thermal.top, pic_thermal.width, pic_thermal.height)
-        pic_thermal.element.getparent().remove(pic_thermal.element)
-        slide.shapes.add_picture(gif_thermal_final, *thermal_pos)
-        print(f"       ✅ Thermal")
-    elif len(shapes_img) >= 2:
-        # Fallback: sin subtitulos identificables, usar orden original (top, left)
-        print(f"       ⚠️  Subtitulos no identificados, usando fallback por posicion")
-        shapes_img_data = sorted(
-            [{'shape': s, 'top': s.top, 'left': s.left, 'width': s.width, 'height': s.height} for s in shapes_img],
-            key=lambda x: (x['top'], x['left'])
-        )
-        s = shapes_img_data[0]
-        s['shape'].element.getparent().remove(s['shape'].element)
-        slide.shapes.add_picture(gif_rgb_final, s['left'], s['top'], s['width'], s['height'])
-        s = shapes_img_data[1]
-        s['shape'].element.getparent().remove(s['shape'].element)
-        slide.shapes.add_picture(gif_thermal_final, s['left'], s['top'], s['width'], s['height'])
-    
     carpeta_reportes = os.path.join(OUTPUT_DIR, volcan_nombre, "reportes")
     os.makedirs(carpeta_reportes, exist_ok=True)
     

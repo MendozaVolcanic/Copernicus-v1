@@ -18,7 +18,7 @@ Copernicus-v1/
 │   ├── experimental/cog_viewer.html        Leaflet + Microsoft Planetary Computer
 │   ├── change_detection/*.json             Resultados V2 multi-sensor
 │   ├── lib/gif.js + gif.worker.js          Generación GIF browser
-│   ├── plantillas/Cambios_morfologicos.pptx  Plantilla activa "Trabajando para usted"
+│   ├── plantillas/Cambios_morfologicos.pptx  Plantilla institucional 16:9 con lámina molde. No editar a mano: scripts/armar_plantilla_ppt.py
 │   ├── sentinel2/<volcan>/                 Imágenes + metadata + reportes
 │   └── timelapses/                         GIFs dashboard últimos 30 días
 │
