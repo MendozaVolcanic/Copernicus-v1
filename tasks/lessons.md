@@ -302,3 +302,21 @@ Spike de visor client-side (OpenLayers + COG público) descartado tras prueba ha
 **Cosas del entorno, otra vez.**
 - USGS M2M devuelve **429** bajo ráfagas: `leer_banda` retorna None y la escena se salta en silencio (se reintenta al ciclo siguiente, así que se autocura, pero no avisa). Al hacer diagnósticos con varias lecturas seguidas, espaciarlas o reintentar.
 - El cron horario de Landsat commitea seguido: un `push` preparado hace 20 minutos puede rechazarse. Rebasar sobre `origin/master` — los commits del bot tocan sólo `docs/*.json`, así que no hay conflicto real.
+
+## 2026-12-25: detector, visor y espacio
+
+**La máscara oficial se equivoca justo en el foco.** La QA de Landsat marcó como nube los focos de Chillán (18-nov, 4-dic) y parte de los del
+Villarrica (11 y 26-nov), con la escena casi despejada. Se descubrió al mirar las primeras máscaras reales, no con las pruebas.
+- Toda máscara nueva se contrasta con los focos conocidos antes de darla por buena.
+
+**Un caso de prueba se comprueba en rojo con el código viejo antes de escribirlo.** El foco inyectado en Mocho del plan no fallaba en la escena
+despejada: el caso de la auditoría sólo ocurría bajo nube.
+
+**Un índice de cociente necesita la reflectancia, no el número crudo.** El NDVI del visor daba 0,56 (S2) y 0,37 (Landsat) en el mismo bosque; con
+el desfase de cada producto da 0,88 y 0,90. Que dos satélites no coincidan en un mismo punto es la señal.
+
+**Los worktrees de la app copian el repositorio entero.** No respetan el sparse checkout: 1,8 GB cada uno, más packs y `tmp_pack_*` si fallan.
+Dos sesiones llevaron el disco C a 6,7 GB. Usar `git worktree add --no-checkout` y después `git checkout` (59 MB).
+
+**«Todo subido» no es «respaldado».** El clon pesado de Landsat-v1 estaba limpio y al día, pero su `.env` sólo existía ahí. Antes de borrar un
+clon: `git clean -ndx`.

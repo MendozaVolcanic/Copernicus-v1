@@ -122,24 +122,17 @@ Empírico (1.526 obs analizadas):
 - Combinada (3 sats 2A/2B/2C): **2.3 d** Villarrica/Melimoyu, **4.1 d** Hudson, **4.6 d** Lascar
 - Disponibilidad L2A: 6-12h después del paso
 
-## Estado de change detection (30 ago 2026) — ⚠️ calibración sospechosa
+## Detección de cambios (desde el 25 dic 2026)
 
-- 51 entidades analizadas: **34 ALERTA · 10 ATENCION · 7 NORMAL**. Con dos tercios
-  de los volcanes en rojo, el estado dejó de ordenar cuál merece segunda mirada.
-- El delator no es el conteo sino la magnitud: **mediana de `cambio_morfologico_pct`
-  = 67 %**, con 20 mediciones en 100 %. Un volcán no cambia el 100 % de su superficie
-  entre dos pasadas: lo que se está midiendo ahí es nieve, nube o ángulo solar.
-- El umbral documentado (z>3.0 AND pct>3% → ALERTA; z>2.0 AND pct>1% → ATENCION)
-  **ya no es el que decide la mayoría de los casos**: el ensemble toma el peor de
-  tres (z-score, NHI, Mahalanobis) y 22 de las 34 ALERTA llevan
-  `[Mahalanobis override]`. Ese mecanismo no estaba documentado en ninguna parte.
-- `change_analysis.py` escribe ahora un bloque `diagnostico` con `alerta_pct` y
-  `calibracion_sospechosa`; el dashboard pinta un aviso cuando se pasa de 25 % en
-  ALERTA. **Eso avisa, no corrige.** Recalibrar es decisión de Nicolás contra
-  escenas crudas — ver `AUDITORIA_BRECHAS_2026-08-30.md`.
-- Esta sección estuvo casi cuatro meses describiendo el estado del 10-may. Si la
-  vuelves a leer, contrasta contra `docs/change_detection/change_results.json`
-  antes de creerle.
+- **La nube la decide sólo `mascara_nube.py`**, con la clasificación oficial: `<fecha>_SCL.png` en Sentinel-2 (la baja
+  `scripts/bajar_scl.py` de una copia pública en AWS, 0 PU) y `<fecha>_NUBE.png` en Landsat (la publica Landsat-v1).
+  `nube_fuente` dice de dónde salió. La máscara decide qué se analiza, nunca qué se publica.
+- **El foco se busca antes de aplicar la máscara** (`buscar_foco`: B12 saturado con B11 bajo). La QA de Landsat marca
+  focos reales como nube. Un foco no baja de ATENCION, y un volcán NUBLADO muestra el último que se vio.
+- **No sirve todavía para priorizar.** El estado es el peor de tres métodos y Mahalanobis, que mide rareza de color
+  dentro de la escena, decidió 9 de las 12 entidades elevadas del 25-dic. Umbrales y Mahalanobis se cambian sólo con
+  decisión de Nicolás: Tarea 5 de `tasks/PLAN_DETECTOR_2026-12-25.md`.
+- Esta sección envejece: contrástala contra `docs/change_detection/change_results.json` antes de creerle.
 
 ## Bibliografía y roadmap
 

@@ -1,6 +1,96 @@
 # STATUS — Copernicus-v1
 
-## 0. Traspaso (cierre del 2026-12-25, 07:40 UTC)
+## 0. Traspaso (cierre del 2026-12-25, 20:45 UTC, sesión v11)
+
+Se trabaja en `C:\dev\Copernicus-v1` (clon parcial y liviano). Rama `main`, sin trabajo en curso, sin PR propias abiertas ni worktrees.
+Commit del código al cerrar: `ef5cbd6b`, más el de este traspaso.
+
+### a. Todo en una pantalla
+| Qué | Estado | Evidencia |
+|---|---|---|
+| Nube en Sentinel-2 (SCL de AWS, 0 PU) | En producción | PR 13; 885 de 886 fechas bajadas en la primera corrida |
+| Nube en Landsat (QA_PIXEL del USGS) | En producción | Landsat-v1 PR 3; 433 de 521 escenas, incluida la última de los 43 volcanes |
+| Foco visible no se borra ni queda NORMAL, en ambos satélites | En producción | PR 14, 15 y 16; 346 escenas S2 y 110 Landsat sin foco falso con núcleo saturado |
+| Primera corrida del detector nuevo (11:26 UTC) | Correcta | 39 NUBLADO, 11 ALERTA, 1 ATENCION; antes 1, 27 y 18 (y 5 NORMAL) |
+| Un volcán nublado recuerda su último foco | Fusionado, **sin ver publicado** | PR 17; probado con imágenes reales de Villarrica y Chillán |
+| Página Alta Resolución | Retirada | PR 18; la dirección da 404 |
+| PPT mensual en la plantilla institucional 16:9 | Publicado | PR 19; los GIF no se han visto moverse en modo presentación |
+| Mapa Interactivo: NDVI, paneles y textos | Publicado | PR 20; bosque 0,88 en S2 y 0,90 en Landsat |
+| Umbrales y Mahalanobis (Tarea 5 del plan) | **Sin empezar, a propósito** | `tasks/PLAN_DETECTOR_2026-12-25.md` |
+| Disco C | De 6,7 a 37 GB libres | sección e |
+
+Pruebas: 356 en verde sobre `main` con todo fusionado.
+
+### b. Decisiones que espera el dueño
+| # | Pregunta | Opciones | Recomendación |
+|---|---|---|---|
+| 1 | Credencial de la cuenta 1 y saldo de la cuenta 2 | Pasos en la sección g | Antes del 27-dic; sólo puede hacerlo el dueño |
+| 2 | Mahalanobis, que decidió 9 de las 12 entidades elevadas | que deje de elevar el estado, o recalibrarlo | Que deje de elevar solo; verlo con una semana de datos, desde el 1-ene |
+| 3 | Cirro: Melimoyu y su vista zoom salen ALERTA falsa | contarlo como nube cuando se suma a mucha nube | Sí, junto con la decisión 2 |
+| 4 | `Mirova-v1` en OneDrive (12 GB, 26 archivos sin guardar) y `Mirova-v1-codigo` (21 commits sin subir) | revisar y achicar, o dejar | Revisarlos en una sesión de Mirova: es lo que más disco ocupa |
+| 5 | Centro de Cay | dejarlo, o correrlo unos 100 m | Correrlo en enero, con cuota nueva |
+| 6 | Centro de Copahue | dejarlo, o centrar en el cráter activo | Dejarlo: tiene vista zoom |
+| 7 | Ficha de transparencia (Resolución 372) | entregar titularidad, acto administrativo y canal | Entregarlos; el detector ya está |
+
+### c. Lo aprendido
+Lo propio del proyecto quedó en `tasks/lessons.md`, bloque del 2026-12-25. Reglas que valen para todo el workspace (proponer en la memoria global):
+- Una máscara oficial también se equivoca justo en lo que importa: la QA de Landsat marca focos como nube. Probarla contra los casos reales.
+- Las pruebas en rojo se comprueban con el código viejo antes de escribirlas en el plan: una de ellas no fallaba.
+- Los worktrees que crea la app no respetan el sparse checkout.
+- Antes de borrar un clon «todo subido», `git clean -ndx`: Landsat-v1 tenía un `.env` sólo ahí.
+
+### d. Problemas abiertos e hipótesis
+- CONFIRMADO: el térmico Landsat del Mapa Interactivo se satura sobre unos -5 °C y sale casi todo amarillo (`rescale` 14000,35000). Arreglo
+  corto: el rango documentado es -20 a 80 °C, cerca de 30470,59730.
+- CONFIRMADO: `redescargar_todos_volcanes.yml` borra 6 productos y repone 3. **Al reparar la cuenta 1 vuelve a poder ejecutarse.** No usarlo.
+- CONFIRMADO: ningún workflow corre las pruebas; análisis, índices y rerender pueden terminar en verde sin haber subido nada.
+- CONFIRMADO: la hora de paso S2 se anuncia 9 a 29 min antes de la real.
+- CONFIRMADO: en la copia liviana, `tests/test_cog_viewer.py` no encuentra `docs/experimental/cog_viewer.html`. Correrla en un worktree que
+  incluya esa carpeta; un hook impide cambiar el sparse de la carpeta principal.
+- CONFIRMADO: en Villarrica la lámina del PPT muestra el foco del 27-nov con la frase fija que dice que no hay anomalías. Se corrige a mano.
+- SOSPECHA: Isluga, su vista zoom y Ollagüe salen ALERTA por cambio térmico. No se miraron contra la imagen.
+- SOSPECHA: la SCL distingue nieve de nube en invierno. Sólo se midió con escenas de octubre a diciembre.
+- SOSPECHA: la cuenta 2 se agota antes de enero (estimación, unas 9.200 de 10.000 PU el 25-dic).
+- SOSPECHA: el margen del núcleo saturado es chico (0,98 contra 1,00). Revisar cada foco nuevo la primera semana.
+
+### e. Cerrado, no rehacer
+- Regla de color en vez de SCL: descartada como fuente principal. Detecta 38 de 40, igual, pero da 66 % de nube falsa en Tupungatito
+  13-dic. Queda de respaldo.
+- Cirro (SCL 10) como nube: descartado por ahora, daba 79 % falso en Antillanca 15-dic.
+- Criterio estricto con B04 sin recorte: no sirve sobre nieve, seguía en 0 de 254 píxeles el 23-nov.
+- Pedir la SCL a Copernicus: 154 PU al mes contra 0 de la copia pública.
+- El caso Mocho de la auditoría (V3-02) sólo daba NORMAL en escenas con 92 % o más de nube.
+- Pasadas parciales: se publican tal como quedan. Frase fija del PPT: se deja.
+- Espacio liberado: descargas de git a medias (Copernicus, Mirova-v1, Mirova-v1-codigo), copias temporales de sesiones viejas,
+  `C_deteccion\trabajo` de la auditoría (la rehace `02_bajar.py`) y el clon pesado de Landsat-v1, cambiado por uno liviano en la misma ruta
+  con su `.env` y `.claude`.
+
+### f. Preguntas sin responder
+Ninguna quedó sin respuesta en texto.
+
+### g. Cuentas de Copernicus, paso a paso
+1. Entrar a https://shapps.dataspace.copernicus.eu/dashboard/ con la cuenta 2 y leer Processing units y Requests del mes (tope 10.000 cada uno).
+2. Entrar con la cuenta 1, User Settings, OAuth clients: ver si el cliente está vencido o inactivo. Crear uno nuevo, sin marcar SPA.
+3. Copiar ID y secreto antes de cerrar y cargarlos en GitHub como `SH_CLIENT_ID` y `SH_CLIENT_SECRET`. Los `_2` son de la cuenta 2.
+4. En la descarga siguiente, el registro debe decir «Token obtenido (cuenta 1». Actualizar `REGISTRO_CREDENCIALES.md`.
+
+### h. Prompt para la próxima sesión
+```text
+Título: v12 Copernicus: verificar el último foco y seguir con lo pendiente
+/retomar
+Proyecto Copernicus-v1 en C:\dev\Copernicus-v1. Lee CLAUDE.md, el bloque 0 de STATUS.md y tasks/PLAN_DETECTOR_2026-12-25.md. Comprueba contra
+el remoto antes de creerle a nada.
+Orden: 1) corrida del detector posterior a las 22:30 UTC del 25-dic: Nevados de Chillán nublado debe mostrar su último foco; revisa cada foco
+nuevo contra la imagen. 2) Cuentas de Copernicus: ver si el dueño ya las revisó. 3) Térmico Landsat del Mapa Interactivo saturado (arreglo
+corto, con prueba y PR). 4) Guardas: que un workflow corra las pruebas y que análisis, índices y rerender fallen si no suben. 5) Desde el
+1-ene-2027, Tarea 5 del plan con una semana de datos: tabla de qué método decide cada estado, y la decisión es del dueño.
+Reglas: no gastar cuota de Copernicus ni lanzar rerender o redescargar_todos; no filtrar ni retirar pasadas parciales; lógica en rama y PR, y
+fusionar sólo con el sí del dueño; en este repo no abrir sesiones con worktree de la app (copian 2 GB cada una): usar git worktree add
+--no-checkout y git checkout. No versionar ESPEC_REVISION_TURNO_OVDAS.md, docs/revision_turno.html ni centros_nuevos_2026-12-24.jpg.
+Si no alcanza, cierra al terminar un paso completo y con sus pruebas en verde.
+```
+
+## 0-prev. Traspaso (cierre del 2026-12-25, 07:40 UTC)
 
 Se trabaja en `C:\dev\Copernicus-v1` (clon parcial y liviano). Rama `main`, sin trabajo en curso al cerrar.
 
@@ -74,7 +164,7 @@ la nube como terreno: no comparar rachas de antes y después.
 - La máscara decide qué se analiza. No retira ni filtra imágenes publicadas.
 - Sin tocar: umbrales, Mahalanobis, autoconfirmación con la misma imagen (C03) y «Anomalía SWIR» (C15). Se deciden con una semana de datos.
 
-## 0-prev. Auditoría (2026-12-25)
+## 0-prev-2. Auditoría (2026-12-25)
 105 hallazgos, 71 verificados. Síntesis y orden de arreglo en el equipo local:
 `Automatizacion web\_auditorias\2026-12-25_copernicus\SINTESIS.md`. Corregidos: PR 9, 10 y 11.
 - **La detección de cambios no debe usarse para priorizar**: no reconoce la mayoría de las nubes y publicó NORMAL focos reales.
