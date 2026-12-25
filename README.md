@@ -135,7 +135,7 @@ Generador automático de presentaciones científicas:
   * Metadata de cobertura de nubes
   * Fechas de inicio y fin en español
   * Actualización dinámica de volcán y mes/año
-* **Plantilla:** `docs/plantillas/Cambios_morfologicos.pptx`
+* **Plantilla:** `docs/plantillas/Cambios_morfologicos.pptx` (institucional 16:9; se rearma con `scripts/armar_plantilla_ppt.py`, que además quita datos de personas)
 * **Salida:** `docs/sentinel2/{volcan}/reportes/{volcan}_Evaluacion_Mensual_{YYYY-MM}.pptx`
 * **Tamaño:** <3 MB por volcán mediante compresión de GIFs
 
