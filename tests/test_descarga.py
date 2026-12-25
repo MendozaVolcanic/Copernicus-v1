@@ -250,3 +250,31 @@ def test_procesar_volcan_descarga_si_no_existe(tmp_path, volcan_test, monkeypatc
     assert res is not None
     # 3 tipos (RGB + ThermalFalseColor + SWIR_B8A)
     assert downloader.download_image.call_count == 3
+
+
+# ----------------------------- Cobertura minima ------------------------------
+
+def _rect(x0, y0, x1, y1):
+    return {"type": "MultiPolygon",
+            "coordinates": [[[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]]]}
+
+
+def test_busqueda_descarta_la_pasada_que_solo_roza_el_encuadre():
+    """Cay, 25-dic-2026: 7 fechas negras quedaron publicadas y una era la 'ultima'."""
+    import sentinel2_downloader as sd
+
+    auth = MagicMock()
+    auth.cred_sets = [("a", "b")]
+    x0, y0, x1, y1 = sd.SentinelHubSearcher(auth).create_bbox(-45.0, -73.0, 3.5)["bbox"]
+    ancho = x1 - x0
+    casos = {"2026-12-20": _rect(x0 - 1, y0 - 1, x1 + 1, y1 + 1),             # completa
+             "2026-12-21": _rect(x0 - 1, y0 - 1, x0 + 0.5 * ancho, y1 + 1),    # media: sirve
+             "2026-12-23": _rect(x0 - 1, y0 - 1, x0 + 0.03 * ancho, y1 + 1),   # la roza
+             "2026-12-24": None}                                              # sin huella: no se pierde
+    r = MagicMock(status_code=200)
+    r.json.return_value = {"features": [
+        {"properties": {"datetime": f + "T14:00:00Z", "platform": "sentinel-2b"}, "geometry": g}
+        for f, g in casos.items()]}
+    with patch.object(sd.requests, "get", return_value=r):
+        res = sd.SentinelHubSearcher(auth).search_images(-45.0, -73.0, "2026-12-01", "2026-12-25", buffer_km=3.5)
+    assert [x["date"] for x in res] == ["2026-12-20", "2026-12-21", "2026-12-24"]
