@@ -640,7 +640,7 @@ function seleccionarVolcan(nombre) {
 
 function fuenteNube(f) {
     return { SCL: 'Fuente: clasificacion oficial Sentinel-2', QA: 'Fuente: mascara oficial Landsat',
-             color: 'Fuente: estimada por color', blanco: 'Fuente: solo nube blanca, poco confiable' }[f] || 'Fuente: sin mascara de nube';
+             color: 'Fuente: estimada por color', blanco: 'Fuente: solo nube blanca, poco confiable' }[f] || 'Fuente: sin mascara de nube, no se sabe si hay';
 }
 
 function formatNum(n) {
@@ -721,7 +721,7 @@ function renderDetalle(nombre) {
         colorMetrica(v.cambio_morfologico_pct, 30, 15), 'Area con cambio visual'));
     metricas.appendChild(crearMetrica('Max diff termico', formatNum(v.max_diff_termico),
         colorMetrica(v.max_diff_termico, 150, 80), 'Diferencia maxima canal SWIR2 (0-255)'));
-    metricas.appendChild(crearMetrica('Nubes', formatNum(v.nube_pct) + '%', '#8b949e', 'Cobertura excluida del analisis. ' + fuenteNube(v.nube_fuente)));
+    metricas.appendChild(crearMetrica('Nubes', typeof v.nube_pct === 'number' ? formatNum(v.nube_pct) + '%' : 'N/A', '#8b949e', 'Cobertura excluida del analisis. ' + fuenteNube(v.nube_fuente)));
     if (v.z_score_termico !== undefined && v.z_score_termico !== null) {
         const zColor = v.z_score_termico > 3 ? '#f85149' : v.z_score_termico > 2 ? '#d29922' : '#3fb950';
         metricas.appendChild(crearMetrica('Z-score termico', formatNum(v.z_score_termico),

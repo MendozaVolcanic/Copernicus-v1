@@ -1,7 +1,7 @@
 # Corrección de la detección de cambios: plan de implementación
 
 > **Para quien ejecute:** usar `executing-plans` y `test-driven-development`, tarea por tarea. Los pasos llevan casilla (`- [ ]`).
-> **Estado: propuesta. No se programa hasta que el dueño la apruebe.**
+> **Estado: aprobado por Nicolás el 2026-12-25. Tareas 1 a 4 programadas, en PR 13, 14 y 15 y en Landsat-v1 PR 3. Tarea 5 sin empezar.**
 
 **Objetivo:** que la nube no se analice como terreno y que un foco visible no se borre ni se publique NORMAL.
 
@@ -241,3 +241,16 @@ El foco protegido es sólo de Sentinel-2. En Landsat el foco sigue por el NHI y 
 
 ## Orden y vuelta atrás
 Tareas 1 y luego 3 con 4 en Copernicus-v1; la 2 puede ir en paralelo en Landsat-v1. Cada PR se revierte solo. Nada borra imágenes.
+
+## Resultado medido (26 entidades, imágenes del 25-dic)
+| | ALERTA | ATENCION | NORMAL | NUBLADO |
+|---|---|---|---|---|
+| Combinado, antes | 16 | 5 | 3 | 2 |
+| Combinado, después | 9 | 13 | 0 | 4 |
+| Sentinel-2, antes | 10 | 4 | 8 | 4 |
+| Sentinel-2, después | 5 | 2 | 0 | 19 |
+
+- Landsat se midió todavía sin su máscara: es lo que sostiene casi todas las ATENCION.
+- 21 de 282 escenas antiguas quedaron sin SCL por cortes de red; ninguna es la última de su volcán.
+- Sin nube en el fondo, Mahalanobis queda más sensible en el norte despejado: Irruputuncu sube de ATENCION a ALERTA y el cráter de Láscar de
+  NORMAL a ATENCION, sin cambio volcánico conocido. Decide 4 de las 5 ALERTA Sentinel-2. Es la primera decisión de la Tarea 5.

@@ -3,7 +3,8 @@ import numpy as np
 import pytest
 
 import change_analysis as ca
-from tests.casos_detector import TERRENO, Caso, aislar, guardar
+from tests.casos_detector import TERRENO, Caso, aislar, caso_landsat, guardar
+import mascara_nube
 from mascara_nube import leer_scl, mascara_s2
 from scripts.bajar_scl import componer, pendientes
 
@@ -147,6 +148,10 @@ def test_titular_combinado_nombra_el_foco_y_su_fecha(volcan, fecha, caso):
     assert r["detalle"].startswith("Foco") and fecha in r["detalle"]
 
 
+def test_titular_nombra_el_foco_una_sola_vez(caso):
+    assert caso("Villarrica", "2026-11-23", solo_crater=True).combinado()["detalle"].lower().count("foco") == 1
+
+
 def test_titular_parte_por_el_foco_aunque_decida_landsat(caso, monkeypatch):
     c = caso("Villarrica", "2026-11-23")
     real = ca.analizar_cambio_volcan
@@ -155,3 +160,23 @@ def test_titular_parte_por_el_foco_aunque_decida_landsat(caso, monkeypatch):
                         lambda v, sensor: landsat if sensor == "landsat" else real(v, sensor=sensor))
     d = c.combinado()["detalle"]
     assert d.startswith("Foco") and "2026-11-23" in d and "Cambio morfologico" in d
+
+
+# ----------------------------- Landsat --------------------------------------
+
+def test_mascara_landsat_separa_nube_cirro_y_sin_dato():
+    nube, sin_dato, fuente = mascara_nube.mascara_landsat(np.array([[0, 1, 2, 255]], np.uint8), (1, 4))
+    assert nube.tolist() == [[False, True, False, False]]
+    assert sin_dato.tolist() == [[False, False, False, True]]
+    assert fuente == "QA"
+
+
+def test_chillan_landsat_20_dic_sale_nublado(monkeypatch, tmp_path):
+    r = caso_landsat(monkeypatch, tmp_path, "Nevados de Chillan", "2026-12-20")
+    assert r["estado"] == "NUBLADO" and r["nube_fuente"] == "QA"
+
+
+def test_landsat_sin_mascara_no_dice_confianza_alta(monkeypatch, tmp_path):
+    r = caso_landsat(monkeypatch, tmp_path, "Villarrica", "2026-12-21")
+    assert r["confianza"] == "BAJA" and r["nube_fuente"] == "ninguna"
+    assert r["nube_pct"] is None      # 0 % diría que está despejado
