@@ -19,6 +19,8 @@ import csv
 import sys
 from datetime import datetime, timedelta
 
+from mascara_nube import leer_scl, mascara_s2
+
 # VOLCANES dict para resolver latitud (necesaria para VRP calibrado).
 # Si config_sentinel2 no importable (tests aislados), VRP real degrada
 # gracefully a None y el pipeline sigue con el proxy.
@@ -82,6 +84,8 @@ MIROVA_NOMBRES = {
 # Parámetros de análisis
 UMBRAL_NUBE_BRILLO = 220      # Píxeles RGB > este valor = nube
 UMBRAL_NUBE_SATURACION = 15   # Diferencia max entre canales < esto = gris/blanco
+NUBE_MAX_FONDO = 0.50        # Una escena más tapada que esto no sirve de referencia
+MIN_ESCENAS_FONDO = 3         # Con menos escenas despejadas no se compara
 ZONA_CENTRAL_RATIO = 0.6      # Analizar el 60% central de la imagen
 MIN_PIXELES_VALIDOS = 0.20    # Mínimo 20% píxeles no-nube para análisis válido
 UMBRAL_CAMBIO_PIXEL = 25      # Diferencia mínima por píxel (0-255)
@@ -140,23 +144,6 @@ for zona, volcanes in ZONAS.items():
 # FUNCIONES DE ANÁLISIS
 # ============================================================
 
-def crear_mascara_nubes(img_array):
-    """
-    Crea máscara booleana: True = píxel de nube (excluir del análisis).
-    Nubes: píxeles brillantes y de baja saturación (blancos/grises).
-    """
-    brillo = np.mean(img_array, axis=2)
-    r, g, b = img_array[:,:,0].astype(float), img_array[:,:,1].astype(float), img_array[:,:,2].astype(float)
-    rango_color = np.max(img_array, axis=2).astype(float) - np.min(img_array, axis=2).astype(float)
-
-    mascara = (brillo > UMBRAL_NUBE_BRILLO) & (rango_color < UMBRAL_NUBE_SATURACION)
-
-    # También excluir píxeles completamente negros (sin datos)
-    mascara_negro = (brillo < 5)
-
-    return mascara | mascara_negro
-
-
 def recortar_zona_central(shape, ratio=ZONA_CENTRAL_RATIO):
     """
     Retorna slices para la zona central de la imagen.
@@ -191,77 +178,75 @@ def obtener_fechas_disponibles(volcan, tipo='ThermalFalseColor', base_dir=None):
     return fechas
 
 
-def calcular_background_estadistico(volcan, tipo='ThermalFalseColor', max_imagenes=8, base_dir=None,
-                                    return_stack=False):
+def mascaras_de_escena(volcan, fecha, sensor, imagen):
+    """(nube, sin_dato, fuente) de una escena completa ya cargada."""
+    if sensor == "sentinel2":
+        carpeta = os.path.join(SENSORES[sensor]["base_dir"], volcan)
+        scl = leer_scl(carpeta, fecha, imagen.shape[:2])
+        rgb = None
+        ruta_rgb = os.path.join(carpeta, f"{fecha}_RGB.png")
+        if scl is None and os.path.exists(ruta_rgb):
+            rgb = cargar_imagen(ruta_rgb)
+        return mascara_s2(imagen, rgb, scl)
+    return mascara_s2(imagen, None, None)
+
+
+def _escenas_de_fondo(volcan, sensor, fecha_nueva, n=10):
+    """Últimas n escenas anteriores con nube de 50 % o menos en la zona central.
+
+    Busca en todo el archivo y no en las últimas n fechas: en el sur esas
+    pueden estar casi todas tapadas. Retorna [(fecha, imagen, excluir)].
     """
-    Calcula la imagen mediana de las últimas N imágenes (background).
-    La mediana es robusta contra nubes ocasionales.
-
-    Si return_stack=True, retorna también el stack crudo (N, H, W, 3) para
-    Mahalanobis u otros métodos multivariados.
-    """
-    base_dir = base_dir or SENTINEL_DIR
-    fechas = obtener_fechas_disponibles(volcan, tipo, base_dir=base_dir)
-    if len(fechas) < 3:
-        return (None, [], None) if return_stack else (None, [])
-
-    # Tomar las últimas max_imagenes (excluyendo la más reciente)
-    fechas_bg = fechas[-(max_imagenes + 1):-1]
-
-    arrays = []
-    shape_ref = None
-    for fecha in fechas_bg:
-        path = os.path.join(base_dir, volcan, f"{fecha}_{tipo}.png")
-        arr = cargar_imagen(path)
-        if arr is None:
+    cfg = SENSORES[sensor]
+    tipo, base_dir = cfg["tipo_termico"], cfg["base_dir"]
+    escenas = []
+    for fecha in reversed(obtener_fechas_disponibles(volcan, tipo, base_dir=base_dir)):
+        if fecha >= fecha_nueva:
             continue
-        if shape_ref is None:
-            shape_ref = arr.shape
-        if arr.shape != shape_ref:
-            # Algunas imágenes pueden tener tamaños distintos: descartar
+        img = cargar_imagen(os.path.join(base_dir, volcan, f"{fecha}_{tipo}.png"))
+        if img is None or (escenas and img.shape != escenas[0][1].shape):
             continue
-        arrays.append(arr)
-
-    if len(arrays) < 2:
-        return (None, fechas_bg, None) if return_stack else (None, fechas_bg)
-
-    # Calcular mediana píxel por píxel
-    stack = np.stack(arrays, axis=0)
-    mediana = np.median(stack, axis=0).astype(np.uint8)
-
-    if return_stack:
-        return mediana, fechas_bg, stack
-    return mediana, fechas_bg
+        nube, sin_dato, _ = mascaras_de_escena(volcan, fecha, sensor, img)
+        excluir = nube | sin_dato
+        if excluir[recortar_zona_central(img.shape)].mean() > NUBE_MAX_FONDO:
+            continue
+        escenas.append((fecha, img, excluir))
+        if len(escenas) == n:
+            break
+    return escenas[::-1]
 
 
-def calcular_varianza_background(volcan, tipo='ThermalFalseColor', max_imagenes=8, base_dir=None):
+def fechas_de_fondo(volcan, sensor, fecha_nueva, n=10):
+    """Fechas despejadas que sirven de referencia, de la más vieja a la más nueva."""
+    return [e[0] for e in _escenas_de_fondo(volcan, sensor, fecha_nueva, n)]
+
+
+def mediana_valida(pila, excluir):
+    """Mediana por píxel (N, H, W, 3) usando sólo las escenas donde se ve el suelo.
+
+    Retorna (mediana uint8, hay), con hay=False donde ninguna escena sirve.
     """
-    Calcula la volatilidad natural del volcán comparando pares consecutivos
-    de imágenes de background. Retorna (media_diffs, std_diffs) para Z-score.
+    n = (~excluir).sum(axis=0)
+    orden = np.sort(np.where(excluir[..., None], 999, pila.astype(np.int16)), axis=0)
+    bajo = np.maximum((n - 1) // 2, 0)[None, ..., None]
+    alto = (n // 2)[None, ..., None]
+    alto = np.minimum(alto, len(pila) - 1)
+    mediana = (np.take_along_axis(orden, bajo, 0) + np.take_along_axis(orden, alto, 0))[0] / 2
+    hay = n > 0
+    return np.where(hay[..., None], mediana, 0).astype(np.uint8), hay
+
+
+def calcular_varianza_background(escenas):
     """
-    base_dir = base_dir or SENTINEL_DIR
-    fechas = obtener_fechas_disponibles(volcan, tipo, base_dir=base_dir)
-    if len(fechas) < 4:
-        return None, None
-
-    fechas_bg = fechas[-(max_imagenes + 1):-1]
-    if len(fechas_bg) < 2:
-        return None, None
-
+    Volatilidad natural del volcán: compara pares consecutivos de escenas de
+    fondo, sin nube. Retorna (media_diffs, std_diffs) para Z-score.
+    """
     diffs = []
-    for i in range(len(fechas_bg) - 1):
-        path_a = os.path.join(base_dir, volcan, f"{fechas_bg[i]}_{tipo}.png")
-        path_b = os.path.join(base_dir, volcan, f"{fechas_bg[i+1]}_{tipo}.png")
-        arr_a = cargar_imagen(path_a)
-        arr_b = cargar_imagen(path_b)
-        if arr_a is None or arr_b is None:
-            continue
-
+    for (_, arr_a, exc_a), (_, arr_b, exc_b) in zip(escenas, escenas[1:]):
         sh, sw = recortar_zona_central(arr_a.shape)
         a_c = arr_a[sh, sw]
         b_c = arr_b[sh, sw]
-        mascara = crear_mascara_nubes(a_c) | crear_mascara_nubes(b_c)
-        validos = ~mascara
+        validos = ~(exc_a[sh, sw] | exc_b[sh, sw])
         if np.sum(validos) < 100:
             continue
 
@@ -765,7 +750,8 @@ def filtro_ndsi_glaciar(rgb_png_path, thermal_png_path, umbral_ndsi=UMBRAL_NDSI_
     return ndsi <= umbral_ndsi
 
 
-def calcular_mahalanobis(stack_historico, imagen_actual, mascara_nube=None, umbral_d=3.0):
+def calcular_mahalanobis(stack_historico, imagen_actual, mascara_nube=None, umbral_d=3.0,
+                         excluir_stack=None):
     """
     Detecta anomalias multivariadas con distancia de Mahalanobis (Zhang 2016 LSMAD,
     IEEE TGRS, DOI 10.1109/TGRS.2015.2479299).
@@ -778,6 +764,7 @@ def calcular_mahalanobis(stack_historico, imagen_actual, mascara_nube=None, umbr
         stack_historico: array (N, H, W, B) — N imagenes anteriores
         imagen_actual: array (H, W, B)
         mascara_nube: array (H, W) booleana — True donde HAY nube
+        excluir_stack: array (N, H, W) booleana — True donde el historico no se ve
         umbral_d: distancia umbral (default 3.0, chi^2 95% para 3 dof)
 
     Returns:
@@ -798,6 +785,8 @@ def calcular_mahalanobis(stack_historico, imagen_actual, mascara_nube=None, umbr
 
         n_bandas = stack_f.shape[-1]
         flat = stack_f.reshape(-1, n_bandas)
+        if excluir_stack is not None:
+            flat = flat[~excluir_stack.reshape(-1)]
         media = flat.mean(axis=0)
         # Estabilizar la matriz de covarianza
         cov = np.cov(flat.T)
@@ -871,10 +860,12 @@ def evaluar_estado_nhi(nhi_stats):
     return "NORMAL", "Sin hotspots NHI"
 
 
-def analizar_indices_espectrales(volcan, fecha_nueva, fecha_anterior):
+def analizar_indices_espectrales(volcan, fecha_nueva, fecha_anterior, excluir, excluir_anterior):
     """
     Analiza PNGs espectrales (NDVI, NBR, SWIR_Anomaly) como validacion cruzada.
     Los PNGs son paletas coloreadas — se analizan canales RGB directamente.
+    `excluir` y `excluir_anterior` son las mascaras (nube o sin dato) de cada escena
+    completa: la paleta borra el color de la nube, no se puede reconocer ahi.
     """
     resultado = {
         'ndvi_stable': False,
@@ -898,14 +889,13 @@ def analizar_indices_espectrales(volcan, fecha_nueva, fecha_anterior):
 
         sh, sw = recortar_zona_central(arr_nueva.shape)
         nueva_c = arr_nueva[sh, sw]
-        mascara_n = crear_mascara_nubes(nueva_c)
-        validos_n = ~mascara_n
+        validos_n = ~excluir[sh, sw]
 
         if tipo == 'NDVI' and path_ant and os.path.exists(path_ant):
             arr_ant = cargar_imagen(path_ant)
             if arr_ant is not None:
                 ant_c = arr_ant[sh, sw]
-                validos_ambos = validos_n & ~crear_mascara_nubes(ant_c)
+                validos_ambos = validos_n & ~excluir_anterior[sh, sw]
                 if np.sum(validos_ambos) > 100:
                     diff_verde = np.abs(nueva_c[:,:,1].astype(float) - ant_c[:,:,1].astype(float))
                     resultado['ndvi_stable'] = float(np.mean(diff_verde[validos_ambos])) < 15
@@ -923,7 +913,7 @@ def analizar_indices_espectrales(volcan, fecha_nueva, fecha_anterior):
             arr_ant = cargar_imagen(path_ant)
             if arr_ant is not None:
                 ant_c = arr_ant[sh, sw]
-                validos_ambos = validos_n & ~crear_mascara_nubes(ant_c)
+                validos_ambos = validos_n & ~excluir_anterior[sh, sw]
                 if np.sum(validos_ambos) > 100:
                     diff_rojo = nueva_c[:,:,0].astype(float) - ant_c[:,:,0].astype(float)
                     pct_aumento = float(np.sum(diff_rojo[validos_ambos] > 30)) / float(np.sum(validos_ambos)) * 100
@@ -1006,39 +996,52 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
     if img_nueva is None:
         return {"estado": "ERROR", "detalle": "No se pudo cargar imagen reciente", "sensor": sensor}
 
-    # Background estadístico (con stack crudo para Mahalanobis)
-    background, fechas_bg, stack_historico = calcular_background_estadistico(
-        volcan, tipo, max_imagenes=10, base_dir=base_dir, return_stack=True
-    )
-    if background is None:
-        return {"estado": "SIN_DATOS", "detalle": "No se pudo calcular background"}
-
     # Zona central
     slice_h, slice_w = recortar_zona_central(img_nueva.shape)
     img_central = img_nueva[slice_h, slice_w]
-    bg_central = background[slice_h, slice_w]
 
-    # Máscara de nubes en imagen nueva
-    mascara_nubes = crear_mascara_nubes(img_central)
-    total_pixeles = mascara_nubes.size
-    pixeles_nube = np.sum(mascara_nubes)
-    pct_nubes = (pixeles_nube / total_pixeles) * 100
+    # Nube y zonas sin dato de la imagen nueva. Se informan por separado: una
+    # pasada parcial no es una escena nublada.
+    nube, sin_dato, nube_fuente = mascaras_de_escena(volcan, fecha_nueva, sensor, img_nueva)
+    excluir_nueva = nube | sin_dato
+    pct_nubes = nube[slice_h, slice_w].mean() * 100
+    pct_sin_dato = sin_dato[slice_h, slice_w].mean() * 100
+    pct_excluido = pct_nubes + pct_sin_dato
 
     # Verificar cobertura mínima
-    pixeles_validos_ratio = 1 - (pixeles_nube / total_pixeles)
-    if pixeles_validos_ratio < MIN_PIXELES_VALIDOS:
+    if 1 - pct_excluido / 100 < MIN_PIXELES_VALIDOS:
         return {
+            "sensor": sensor,
             "estado": "NUBLADO",
             "nube_pct": round(pct_nubes, 1),
-            "detalle": f"Demasiadas nubes ({pct_nubes:.0f}%), análisis no confiable",
+            "sin_dato_pct": round(pct_sin_dato, 1),
+            "nube_fuente": nube_fuente,
+            "detalle": f"Terreno tapado (nube {pct_nubes:.0f}%, sin dato {pct_sin_dato:.0f}%), análisis no confiable",
             "confianza": "BAJA",
             "fecha_nueva": fecha_nueva,
-            "fecha_referencia": f"mediana de {len(fechas_bg)} imgs"
         }
 
-    # Máscara combinada: excluir nubes tanto en nueva como en background
-    mascara_bg_nubes = crear_mascara_nubes(bg_central)
-    mascara_excluir = mascara_nubes | mascara_bg_nubes
+    # Fondo: sólo escenas despejadas
+    escenas_bg = _escenas_de_fondo(volcan, sensor, fecha_nueva)
+    escenas_bg = [e for e in escenas_bg if e[1].shape == img_nueva.shape]
+    if len(escenas_bg) < MIN_ESCENAS_FONDO:
+        return {
+            "sensor": sensor,
+            "estado": "SIN_DATOS",
+            "nube_pct": round(pct_nubes, 1),
+            "sin_dato_pct": round(pct_sin_dato, 1),
+            "nube_fuente": nube_fuente,
+            "detalle": f"Sólo {len(escenas_bg)} escenas despejadas para comparar (mínimo {MIN_ESCENAS_FONDO})",
+            "confianza": "BAJA",
+            "fecha_nueva": fecha_nueva,
+        }
+    fechas_bg = [e[0] for e in escenas_bg]
+    stack_central = np.stack([e[1][slice_h, slice_w] for e in escenas_bg])
+    excluir_stack = np.stack([e[2][slice_h, slice_w] for e in escenas_bg])
+    bg_central, hay_fondo = mediana_valida(stack_central, excluir_stack)
+
+    # Máscara combinada: sólo se compara donde se ve el suelo en ambas
+    mascara_excluir = excluir_nueva[slice_h, slice_w] | ~hay_fondo
 
     # Diferencia absoluta (solo en píxeles válidos)
     diff = np.abs(img_central.astype(float) - bg_central.astype(float))
@@ -1049,7 +1052,8 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
 
     pixeles_validos = np.sum(~mascara_excluir)
     if pixeles_validos == 0:
-        return {"estado": "NUBLADO", "nube_pct": 100.0, "detalle": "Sin píxeles válidos", "confianza": "BAJA"}
+        return {"sensor": sensor, "estado": "NUBLADO", "nube_pct": round(pct_nubes, 1), "nube_fuente": nube_fuente,
+                "detalle": "Sin píxeles comparables", "confianza": "BAJA", "fecha_nueva": fecha_nueva}
 
     # --- Métricas ---
 
@@ -1080,9 +1084,9 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
     pct_cambio_morfo = (np.sum(valores_morfo > UMBRAL_CAMBIO_PIXEL) / pixeles_validos) * 100
 
     # Confianza basada en cobertura de nubes
-    if pct_nubes < 20:
+    if pct_excluido < 20:
         confianza = "ALTA"
-    elif pct_nubes < 50:
+    elif pct_excluido < 50:
         confianza = "MEDIA"
     else:
         confianza = "BAJA"
@@ -1099,8 +1103,10 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
                 indices_disponibles[idx_tipo] = True
 
     # --- Clasificación con Z-score ---
-    baseline_mean, baseline_std = calcular_varianza_background(volcan, tipo, base_dir=base_dir)
-    indices_spectral = analizar_indices_espectrales(volcan, fecha_nueva, fecha_anterior) if tiene_espectrales else None
+    baseline_mean, baseline_std = calcular_varianza_background(escenas_bg[-8:])
+    indices_spectral = analizar_indices_espectrales(
+        volcan, fecha_nueva, fechas_bg[-1], excluir_nueva, escenas_bg[-1][2]
+    ) if tiene_espectrales else None
     estado, detalle, z_score = clasificar_con_zscore(
         pct_anomalia_termica, max_diff_rojo, pct_cambio_morfo,
         baseline_mean, baseline_std, indices_spectral
@@ -1125,8 +1131,11 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
                 mascara_no_nieve = None
 
         try:
-            nhi_stats = calcular_nhi(path_nueva, mascara_extra=mascara_no_nieve)
-            vrp_stats = calcular_vrp_estimado(path_nueva, mascara_extra=mascara_no_nieve)
+            visibles = ~excluir_nueva
+            if mascara_no_nieve is not None and mascara_no_nieve.shape == visibles.shape:
+                visibles = visibles & mascara_no_nieve
+            nhi_stats = calcular_nhi(path_nueva, mascara_extra=visibles)
+            vrp_stats = calcular_vrp_estimado(path_nueva, mascara_extra=visibles)
             if nhi_stats:
                 nhi_estado, nhi_detalle = evaluar_estado_nhi(nhi_stats)
         except Exception as e:
@@ -1170,20 +1179,19 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
     # --- Mahalanobis (Zhang 2016 LSMAD) — multivariado SWIR thermal ---
     mahalanobis_stats = None
     mahalanobis_estado = None
-    if stack_historico is not None and stack_historico.shape[0] >= 5:
+    if len(escenas_bg) >= 5:
         try:
-            # Recortar stack y actual a zona central, aplicar misma mascara de nubes
-            stack_central = stack_historico[:, slice_h, slice_w, :]
             mahalanobis_stats = calcular_mahalanobis(
                 stack_central, img_central,
-                mascara_nube=mascara_excluir, umbral_d=3.0
+                mascara_nube=mascara_excluir, umbral_d=3.0,
+                excluir_stack=excluir_stack
             )
             if mahalanobis_stats:
                 mahalanobis_estado = mahalanobis_stats.get('estado')
         except Exception as e:
             print(f"    Mahalanobis fallo en {volcan}: {e}")
     else:
-        n_imgs = 0 if stack_historico is None else stack_historico.shape[0]
+        n_imgs = len(escenas_bg)
         mahalanobis_stats = {
             'estado': 'SIN_DATOS',
             'nota': f'Stack insuficiente ({n_imgs}<5) — fallback a Z-score',
@@ -1239,6 +1247,8 @@ def analizar_cambio_volcan(volcan, sensor='sentinel2'):
         "cambio_general_pct": round(pct_cambio_general, 2),
         "max_diff_termico": round(float(max_diff_rojo), 1),
         "nube_pct": round(pct_nubes, 1),
+        "sin_dato_pct": round(pct_sin_dato, 1),
+        "nube_fuente": nube_fuente,
         "fecha_nueva": fecha_nueva,
         "fecha_anterior": fecha_anterior,
         "fecha_referencia": f"mediana de {len(fechas_bg)} imgs ({fechas_bg[0]} a {fechas_bg[-1]})",
@@ -1392,6 +1402,7 @@ def analizar_volcan_multisensor(volcan):
         "indices_spectral": mejor_sensor.get("indices_spectral"),
         "consistencia_temporal": mejor_sensor.get("consistencia_temporal"),
         "nube_pct": mejor_sensor.get("nube_pct"),
+        "nube_fuente": mejor_sensor.get("nube_fuente"),
         # --- Sprint 1: NHI + VRP (heredados del sensor con mayor severidad) ---
         "z_score_estado": mejor_sensor.get("z_score_estado"),
         "nhi_estado": mejor_sensor.get("nhi_estado"),
