@@ -1,5 +1,11 @@
 # STATUS — Copernicus-v1
 
+## Sala por grupos y centros corregidos (2026-12-24)
+La Sala reparte los 43 volcanes en 4 grupos parejos (11, 11, 11 y 10, de norte a sur) más Prioritarios. Los marcadores
+antiguos (`?zona=Sur`) abren un grupo. La lista de prioritarios se edita solo en `scripts/generar_volcanes_js.py`.
+Se recentraron 14 volcanes, también en Landsat-v1: evidencia y pasos al fusionar en `tasks/CENTROS_2026-12-24.md`.
+Pendiente: rehacer las imágenes de esos 14, y decidir el centro de Copahue.
+
 ## Cron externo del panel (2026-12-16)
 Causa de la demora: GitHub ejecuta ~2 corridas al día de las 36 declaradas. Solución en pull request:
 `vigilante.yml` + cron-job.org. Línea base, diseño y pasos pendientes en `CRON_EXTERNO.md`.

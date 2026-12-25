@@ -5,7 +5,7 @@
 //     python scripts/generar_volcanes_js.py
 //
 // Single source of truth: config_sentinel2.VOLCANES
-// Generado: 2026-12-24T21:56:18.777940+00:00
+// Generado: 2026-12-25T02:59:03.894445+00:00
 // Total entidades: 51 (43 volcanes + 8 vistas zoom)
 // =====================================================================
 
@@ -20,16 +20,16 @@ window.VOLCANES_CONFIG = {
     "activo": true
   },
   "Parinacota": {
-    "lat": -18.17126,
-    "lon": -69.14534,
+    "lat": -18.1636,
+    "lon": -69.1425,
     "buffer_km": 2.5,
     "zona": "Norte",
     "id": "354020",
     "activo": true
   },
   "Guallatiri": {
-    "lat": -18.42781,
-    "lon": -69.085,
+    "lat": -18.42015,
+    "lon": -69.09212,
     "buffer_km": 2.5,
     "zona": "Norte",
     "id": "354030",
@@ -44,8 +44,8 @@ window.VOLCANES_CONFIG = {
     "activo": true
   },
   "Irruputuncu": {
-    "lat": -20.73329,
-    "lon": -68.56041,
+    "lat": -20.73455,
+    "lon": -68.55839,
     "buffer_km": 1.4,
     "zona": "Norte",
     "id": "355040",
@@ -68,16 +68,16 @@ window.VOLCANES_CONFIG = {
     "activo": true
   },
   "Lascar": {
-    "lat": -23.36726,
-    "lon": -67.73611,
+    "lat": -23.36294,
+    "lon": -67.73199,
     "buffer_km": 1.5,
     "zona": "Norte",
     "id": "355100",
     "activo": true
   },
   "Tupungatito": {
-    "lat": -33.40849,
-    "lon": -69.82181,
+    "lat": -33.39115,
+    "lon": -69.82634,
     "buffer_km": 3.5,
     "zona": "Centro",
     "id": "357010",
@@ -116,8 +116,8 @@ window.VOLCANES_CONFIG = {
     "activo": true
   },
   "Tatara-San Pedro": {
-    "lat": -35.99755,
-    "lon": -70.84533,
+    "lat": -35.99377,
+    "lon": -70.85468,
     "buffer_km": 3.5,
     "zona": "Centro",
     "id": "357055",
@@ -165,31 +165,31 @@ window.VOLCANES_CONFIG = {
   },
   "Callaqui": {
     "lat": -37.92554,
-    "lon": -71.46113,
+    "lon": -71.44971,
     "buffer_km": 5.0,
     "zona": "Sur",
     "id": "357095",
     "activo": true
   },
   "Lonquimay": {
-    "lat": -38.38216,
-    "lon": -71.5853,
+    "lat": -38.37892,
+    "lon": -71.58978,
     "buffer_km": 3.0,
     "zona": "Sur",
     "id": "357100",
     "activo": true
   },
   "Llaima": {
-    "lat": -38.71238,
-    "lon": -71.73447,
+    "lat": -38.69761,
+    "lon": -71.73031,
     "buffer_km": 4.0,
     "zona": "Sur",
     "id": "357110",
     "activo": true
   },
   "Sollipulli": {
-    "lat": -38.98103,
-    "lon": -71.51557,
+    "lat": -38.97337,
+    "lon": -71.52252,
     "buffer_km": 5.0,
     "zona": "Sur",
     "id": "357115",
@@ -261,7 +261,7 @@ window.VOLCANES_CONFIG = {
   },
   "Calbuco": {
     "lat": -41.33035,
-    "lon": -72.60399,
+    "lon": -72.60879,
     "buffer_km": 2.5,
     "zona": "Austral",
     "id": "358070",
@@ -292,7 +292,7 @@ window.VOLCANES_CONFIG = {
     "activo": true
   },
   "Michinmahuida": {
-    "lat": -42.83733,
+    "lat": -42.80994,
     "lon": -72.43927,
     "buffer_km": 9.5,
     "zona": "Austral",
@@ -332,16 +332,16 @@ window.VOLCANES_CONFIG = {
     "activo": true
   },
   "Cay": {
-    "lat": -45.07068,
-    "lon": -72.96318,
+    "lat": -45.06122,
+    "lon": -72.9864,
     "buffer_km": 3.5,
     "zona": "Austral",
     "id": "358130",
     "activo": true
   },
   "Maca": {
-    "lat": -45.1121,
-    "lon": -73.16908,
+    "lat": -45.10674,
+    "lon": -73.16863,
     "buffer_km": 3.5,
     "zona": "Austral",
     "id": "358140",
@@ -474,8 +474,8 @@ window.VOLCANES_LIST = [
   "Yate",
   "Hornopiren",
   "Huequi",
-  "Chaiten",
   "Michinmahuida",
+  "Chaiten",
   "Corcovado",
   "Melimoyu",
   "Mentolat",
@@ -536,8 +536,8 @@ window.VOLCANES_POR_ZONA = {
     "Yate",
     "Hornopiren",
     "Huequi",
-    "Chaiten",
     "Michinmahuida",
+    "Chaiten",
     "Corcovado",
     "Melimoyu",
     "Mentolat",
@@ -620,6 +620,16 @@ window.VOLCANES_RIESGOSOS = [
     "nombre": "Copahue",
     "region": "Bio Bio"
   }
+];
+
+// Seguimiento reforzado del turno OVDAS (dashboard Prioritarios + Sala).
+window.VOLCANES_PRIORITARIOS = [
+  "Nevados de Chillan",
+  "Laguna del Maule",
+  "Puyehue - Cordon Caulle",
+  "Planchon-Peteroa",
+  "Villarrica",
+  "Lascar"
 ];
 
 // ------------------------------------------------------------------

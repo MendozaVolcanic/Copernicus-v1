@@ -291,11 +291,13 @@ VOLCANES = {
         "id": "354010", "zona": "Norte", "activo": True
     },
     "Parinacota": {
-        "lat": -18.17126, "lon": -69.14534, "buffer_km": 2.5,
+        # Recentrado 2026-12-24 (ver tasks/CENTROS_2026-12-24.md)
+        "lat": -18.16360, "lon": -69.14250, "buffer_km": 2.5,
         "id": "354020", "zona": "Norte", "activo": True
     },
     "Guallatiri": {
-        "lat": -18.42781, "lon": -69.08500, "buffer_km": 2.5,
+        # Recentrado 2026-12-24 (ver tasks/CENTROS_2026-12-24.md)
+        "lat": -18.42015, "lon": -69.09212, "buffer_km": 2.5,
         "id": "354030", "zona": "Norte", "activo": True
     },
     "Isluga": {
@@ -304,7 +306,8 @@ VOLCANES = {
         "id": "355030", "zona": "Norte", "activo": True
     },
     "Irruputuncu": {
-        "lat": -20.73329, "lon": -68.56041, "buffer_km": 1.4,
+        # Recentrado 2026-12-24 (ver tasks/CENTROS_2026-12-24.md)
+        "lat": -20.73455, "lon": -68.55839, "buffer_km": 1.4,
         "id": "355040", "zona": "Norte", "activo": True
     },
     "Ollague": {
@@ -317,13 +320,15 @@ VOLCANES = {
     },
     "Lascar": {
         # FIX 2026-06-04: buffer ajustado por revision de colega (2.8 -> 1.5)
-        "lat": -23.36726, "lon": -67.73611, "buffer_km": 1.5,
+        # Recentrado 2026-12-24 (ver tasks/CENTROS_2026-12-24.md)
+        "lat": -23.36294, "lon": -67.73199, "buffer_km": 1.5,
         "id": "355100", "zona": "Norte", "activo": True
     },
 
     # ZONA CENTRO (9 volcanes)
     "Tupungatito": {
-        "lat": -33.40849, "lon": -69.82181, "buffer_km": 3.5,
+        # Recentrado 2026-12-24 (ver tasks/CENTROS_2026-12-24.md)
+        "lat": -33.39115, "lon": -69.82634, "buffer_km": 3.5,
         "id": "357010", "zona": "Centro", "activo": True
     },
     "San Jose": {
@@ -343,7 +348,8 @@ VOLCANES = {
         "id": "357050", "zona": "Centro", "activo": True
     },
     "Tatara-San Pedro": {
-        "lat": -35.99755, "lon": -70.84533, "buffer_km": 3.5,
+        # Recentrado 2026-12-24 (ver tasks/CENTROS_2026-12-24.md)
+        "lat": -35.99377, "lon": -70.85468, "buffer_km": 3.5,
         "id": "357055", "zona": "Centro", "activo": True
     },
     "Laguna del Maule": {
@@ -372,19 +378,23 @@ VOLCANES = {
         "id": "357090", "zona": "Sur", "activo": True
     },
     "Callaqui": {
-        "lat": -37.92554, "lon": -71.46113, "buffer_km": 5.0,
+        # Recentrado 2026-12-24 (ver tasks/CENTROS_2026-12-24.md)
+        "lat": -37.92554, "lon": -71.44971, "buffer_km": 5.0,
         "id": "357095", "zona": "Sur", "activo": True
     },
     "Lonquimay": {
-        "lat": -38.38216, "lon": -71.58530, "buffer_km": 3.0,
+        # Recentrado 2026-12-24 (ver tasks/CENTROS_2026-12-24.md)
+        "lat": -38.37892, "lon": -71.58978, "buffer_km": 3.0,
         "id": "357100", "zona": "Sur", "activo": True
     },
     "Llaima": {
-        "lat": -38.71238, "lon": -71.73447, "buffer_km": 4.0,
+        # Recentrado 2026-12-24 (ver tasks/CENTROS_2026-12-24.md)
+        "lat": -38.69761, "lon": -71.73031, "buffer_km": 4.0,
         "id": "357110", "zona": "Sur", "activo": True
     },
     "Sollipulli": {
-        "lat": -38.98103, "lon": -71.51557, "buffer_km": 5.0,
+        # Recentrado 2026-12-24 (ver tasks/CENTROS_2026-12-24.md)
+        "lat": -38.97337, "lon": -71.52252, "buffer_km": 5.0,
         "id": "357115", "zona": "Sur", "activo": True
     },
     "Villarrica": {
@@ -422,7 +432,8 @@ VOLCANES = {
         "id": "358060", "zona": "Austral", "activo": True
     },
     "Calbuco": {
-        "lat": -41.33035, "lon": -72.60399, "buffer_km": 2.5,
+        # Recentrado 2026-12-24 (ver tasks/CENTROS_2026-12-24.md)
+        "lat": -41.33035, "lon": -72.60879, "buffer_km": 2.5,
         "id": "358070", "zona": "Austral", "activo": True
     },
     "Yate": {
@@ -438,7 +449,8 @@ VOLCANES = {
         "id": "358090", "zona": "Austral", "activo": True
     },
     "Michinmahuida": {
-        "lat": -42.83733, "lon": -72.43927, "buffer_km": 9.5,
+        # Recentrado 2026-12-24 (ver tasks/CENTROS_2026-12-24.md)
+        "lat": -42.80994, "lon": -72.43927, "buffer_km": 9.5,
         "id": "358095", "zona": "Austral", "activo": True
     },
     "Chaiten": {
@@ -458,11 +470,13 @@ VOLCANES = {
         "id": "358120", "zona": "Austral", "activo": True
     },
     "Cay": {
-        "lat": -45.07068, "lon": -72.96318, "buffer_km": 3.5,
+        # Recentrado 2026-12-24 (ver tasks/CENTROS_2026-12-24.md)
+        "lat": -45.06122, "lon": -72.98640, "buffer_km": 3.5,
         "id": "358130", "zona": "Austral", "activo": True
     },
     "Maca": {
-        "lat": -45.11210, "lon": -73.16908, "buffer_km": 3.5,
+        # Recentrado 2026-12-24 (ver tasks/CENTROS_2026-12-24.md)
+        "lat": -45.10674, "lon": -73.16863, "buffer_km": 3.5,
         "id": "358140", "zona": "Austral", "activo": True
     },
     "Hudson": {
