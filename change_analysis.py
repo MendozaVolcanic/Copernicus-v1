@@ -102,6 +102,9 @@ NHI_VALOR_UMBRAL_STRICT = 0.20        # Para SWNIR el criterio strict
 NHI_BRILLO_MIN_SWIR = 0.35            # R (B12 normalizado) > 0.35 → señal real, no shadow
 # Area minima con SWIR2 en el tope para hablar de foco: medio pixel nativo
 FOCO_SATURADO_MIN_M2 = {'sentinel2': 200.0, 'landsat': 450.0}
+# Un borde de nube tambien puede llenar B12: se descarta si toca nube y queda lejos del crater
+FOCO_CERCA_CRATER_M = 500.0
+FOCO_MARGEN_NUBE_M = 100.0
 A_PIXEL_S2_SWIR_M2 = 400.0            # Sentinel-2 SWIR nativo es 20m → 20*20 = 400 m²
 VRP_COEF_WOOSTER = 18.9               # Coppola 2016/2023 (Wooster 2003)
 
@@ -711,21 +714,39 @@ def area_pixel_png(volcan, ancho=800):
     return (_VOLCANES_CFG[volcan]["buffer_km"] * 2000.0 / ancho) ** 2
 
 
-def buscar_foco(termica, area_px_m2, sensor='sentinel2'):
+def _es_borde_de_nube(grupo, nube, lado_px_m):
+    """True si el grupo toca nube y ninguno de sus pixeles queda cerca del centro.
+
+    Las dos condiciones van juntas. Sola, la nube botaria el foco de Chillan del
+    2026-11-30, que se ve a traves del penacho; sola, la distancia botaria el del
+    2026-11-27, que esta en el flanco y despejado.
+    """
+    p = np.array(grupo)
+    centro = (np.array(nube.shape) - 1) / 2.0
+    if np.hypot(*(p - centro).T).min() * lado_px_m <= FOCO_CERCA_CRATER_M:
+        return False
+    m = int(np.ceil(FOCO_MARGEN_NUBE_M / lado_px_m))
+    (y0, x0), (y1, x1) = np.maximum(p.min(axis=0) - m, 0), p.max(axis=0) + m + 1
+    return bool(nube[y0:y1, x0:x1].any())
+
+
+def buscar_foco(termica, area_px_m2, sensor='sentinel2', nube=None):
     """Mayor grupo contiguo de pixeles calientes con nucleo saturado, o None.
 
     Un foco emite tanto en B12 que llena el canal mientras B11 queda bajo. La nube
-    y el terreno claro reflejan en las dos bandas: en 346 escenas de noviembre y
-    diciembre de 2026 ninguno llego al tope (maximo 0,98) y todo foco real si.
+    y el terreno claro reflejan en las dos bandas. Excepcion: bordes de nube y de
+    pasada, 9 falsos en 1.423 escenas de noviembre y diciembre de 2026.
 
     `termica` es ThermalFalseColor en Sentinel-2 y SWIR en Landsat (SWIR2, SWIR1, rojo).
-    Se busca sin mascara de nube: la QA de Landsat marca como nube focos que se ven a
-    traves de nube delgada (Nevados de Chillan 2026-12-04).
+    `nube` no tapa focos: la QA de Landsat y la SCL marcan como nube focos que se ven a
+    traves de nube delgada (Nevados de Chillan 2026-12-04 y 2026-11-30). Solo sirve para
+    reconocer bordes de nube lejos del crater, que llenan B12 por desfase entre bandas.
     """
     t = termica.astype(np.float32) / 255.0
     r, g = t[..., 0], t[..., 1]
     umbral = NHI_VALOR_UMBRAL if sensor == 'sentinel2' else NHI_VALOR_UMBRAL_LANDSAT
     caliente = ((r - g) / np.maximum(r + g, 1e-6) > umbral) & (r > NHI_BRILLO_MIN_SWIR)
+    caliente &= termica[..., 1] > 0      # cero exacto es banda sin dato (borde de pasada)
     nucleo = caliente & (termica[..., 0] == 255)
     alto, ancho = caliente.shape
     vistos = np.zeros_like(caliente)
@@ -745,6 +766,8 @@ def buscar_foco(termica, area_px_m2, sensor='sentinel2'):
                         cola.append((v, h))
         saturada = sum(bool(nucleo[p]) for p in grupo) * area_px_m2
         if saturada < FOCO_SATURADO_MIN_M2[sensor] or (mejor and len(grupo) <= mejor[0]):
+            continue
+        if nube is not None and _es_borde_de_nube(grupo, nube, area_px_m2 ** 0.5):
             continue
         fila, columna = np.mean(grupo, axis=0)
         mejor = (len(grupo), {
@@ -772,7 +795,8 @@ def foco_de_escena(volcan, fecha, sensor):
     img = cargar_imagen(ruta) if os.path.exists(ruta) else None
     if img is None:
         return None
-    foco = buscar_foco(img, area_pixel_png(volcan, img.shape[1]), sensor)
+    nube, _, _ = mascaras_de_escena(volcan, fecha, sensor, img)
+    foco = buscar_foco(img, area_pixel_png(volcan, img.shape[1]), sensor, nube)
     if foco:
         foco["lado_px"] = img.shape[0]
     return foco

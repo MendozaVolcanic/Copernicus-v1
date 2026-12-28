@@ -241,6 +241,19 @@ La QA de Landsat marca como nube focos que se ven a través de nube delgada: Nev
 borraba. Se busca el mismo núcleo saturado en SWIR, con al menos 450 m2 (medio píxel nativo). En 110 escenas de 25 volcanes dio sólo
 Villarrica 11, 26 y 27-nov, en el cráter. El foco falso del Villarrica 21-dic no satura y no pasa.
 
+## Focos falsos en bordes (2026-12-28)
+La primera semana publicó focos falsos. Repasado todo el archivo de 45 días (1.423 escenas, los dos satélites), la regla daba 42 focos y 9 eran falsos:
+- 8 bordes de nube en Sentinel-2: Isluga 26-dic, Mocho-Choshuenco 18-dic, Puyehue 23-nov y 20-dic, Longaví 23-nov, Carrán 23-nov, Descabezado
+  Grande 18-dic y Laguna del Maule 20-nov. Causa probable, no demostrada: desfase entre bandas donde se unen dos detectores.
+- 1 borde de pasada en Landsat: Parinacota 26-dic, un píxel con SWIR2 al tope y SWIR1 en cero (banda sin dato).
+
+**Regla nueva:** se descarta el grupo que toca nube (a 100 m o menos) y queda entero a más de 500 m del centro, y no cuenta el píxel con SWIR1 en cero.
+Los 33 focos reales, de Villarrica y Nevados de Chillán, se conservan con la misma área.
+- No basta la nube: el foco del Nicanor del 30-nov está 100 % clasificado como nube.
+- No basta la distancia: el de Chillán del 27-nov está en el flanco, a unos 900 m, y es real.
+- **Límite conocido:** un foco real nuevo, lejos del centro y pegado a nube, no se protege en esa escena. Se verá en la siguiente despejada.
+- Los 500 y 100 m se eligieron mirando estas escenas: hay que validarlos con las que vengan.
+
 ## Orden y vuelta atrás
 Tareas 1 y luego 3 con 4 en Copernicus-v1; la 2 puede ir en paralelo en Landsat-v1. Cada PR se revierte solo. Nada borra imágenes.
 
