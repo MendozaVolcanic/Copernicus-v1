@@ -43,6 +43,24 @@ def test_rescale_sentinel2_parte_en_reflectancia_cero(banda, base, rescale):
     assert _parametros("sentinel-2-l2a", banda, base)["rescale"] == rescale
 
 
+# Percentiles 2 y 98 en °C de lwir11, 11 x 11 km en torno al volcán, leídos de Planetary Computer el 2026-12-28.
+@pytest.mark.parametrize("escena,frio,calor", [
+    ("Láscar 2026-12-04", 21.1, 48.1), ("Láscar 2026-08-06", -1.4, 26.0),
+    ("Villarrica 2026-12-04", 1.0, 50.7), ("Nevados de Chillán 2026-08-06", -16.4, -3.1)])
+def test_termico_landsat_no_se_satura(escena, frio, calor):
+    minimo, maximo = map(float, _parametros("landsat-c2-l2", "thermal")["rescale"].split(","))
+    dn = lambda celsius: (celsius + 273.15 - 149.0) / 0.00341802
+    assert minimo <= dn(frio) and dn(calor) <= maximo
+
+
+def test_termico_landsat_dice_su_escala_y_es_la_del_panel_landsat():
+    """-20 a 80 °C, igual que config_landsat.py de Landsat-v1: así un color vale lo mismo en los dos."""
+    extremos = [float(v) * 0.00341802 + 149.0 - 273.15
+                for v in _parametros("landsat-c2-l2", "thermal")["rescale"].split(",")]
+    assert extremos == pytest.approx([-20, 80], abs=0.01)
+    assert "-20 °C" in HTML and "80 °C" in HTML
+
+
 def test_paneles_dentro_de_la_zona_del_mapa():
     zona = HTML[HTML.index('<div class="mapa-zona">'):HTML.index("<!-- /mapa-zona -->")]
     for panel in ('class="bandas-panel"', 'id="sidebar"', 'id="cog-info"'):

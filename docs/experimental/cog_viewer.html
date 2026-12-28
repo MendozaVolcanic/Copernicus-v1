@@ -152,6 +152,7 @@ const VOLCANES = window.VOLCANES_CONFIG;
 // En un cociente como NDVI la escala se cancela pero el desfase no. Con rescale, sin
 // descontarlo la escena se ve lavada. {suma2} es dos veces ese cero (uno por banda).
 // Landsat RGB/SWIR ya parte en 7000, prácticamente en su cero (7273).
+//   Landsat térmico: K = DN * 0.00341802 + 149. 30471 a 59728 es -20 a 80 °C, igual que Landsat-v1.
 const BAND_CONFIG = {
     "sentinel-2-l2a": {
         rgb:     { bands: ["B04","B03","B02"], rango: [0, 3000], name: "RGB" },
@@ -163,7 +164,7 @@ const BAND_CONFIG = {
         rgb:     { bands: ["red","green","blue"], rescale: "7000,40000", name: "RGB" },
         swir:    { bands: ["swir22","swir16","red"], rescale: "7000,40000", name: "SWIR2-SWIR1-Red" },
         ndvi:    { bands: ["nir08","red"], expression: "(nir08-red)/(nir08+red-{suma2})", rescale: "-1,1", colormap_name: "rdylgn", name: "NDVI" },
-        thermal: { bands: ["lwir11"], rescale: "14000,35000", colormap_name: "inferno", name: "Thermal (TIRS)" },
+        thermal: { bands: ["lwir11"], rescale: "30471,59728", colormap_name: "inferno", name: "Thermal (TIRS)" },
     }
 };
 
@@ -190,7 +191,7 @@ const LEGEND = {
     rgb: '🎨 <b>Color natural</b>: como lo vería el ojo. Nieve/nubes blanco, vegetación verde, roca y ceniza marrón, agua oscura.',
     swir: '🔥 <b>SWIR falso color</b>: anomalías térmicas y lava expuesta en <span style="color:#ff5555">rojo/amarillo brillante</span>, nieve y hielo en <span style="color:#6db3ff">azul</span>, vegetación verde. Penetra humo fino.',
     ndvi: '🌱 <b>NDVI (vegetación)</b>: <span style="color:#2ecc71">verde</span> = vegetación sana, amarillo = escasa, <span style="color:#e74c3c">rojo</span> = suelo, roca, ceniza o nieve. Sobre agua no es confiable.',
-    thermal: '🌡️ <b>Térmico</b>: oscuro = frío, <span style="color:#ffb84d">brillante/amarillo</span> = caliente. En Landsat usa la banda térmica real (TIRS); en S2 es aproximación por SWIR.'
+    thermal: '🌡️ <b>Térmico</b>: oscuro = frío, <span style="color:#ffb84d">brillante/amarillo</span> = caliente. En Landsat usa la banda térmica real (TIRS), de -20 °C (negro) a 80 °C o más (amarillo claro); en S2 es aproximación por SWIR.'
 };
 
 const PC_TITILER = "https://planetarycomputer.microsoft.com/api/stac/v1";
