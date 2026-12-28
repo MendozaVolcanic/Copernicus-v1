@@ -126,6 +126,49 @@ def test_foco_en_un_claro_de_escena_tapada(caso):
     assert r["estado"] == "ATENCION"
 
 
+# Escenas reales de noviembre y diciembre de 2026: se conservan los 500 m alrededor
+# del foco y el resto va plano, para que las imágenes pesen poco.
+
+@pytest.mark.parametrize("volcan,fecha", [
+    ("Isluga", "2026-12-26"), ("Puyehue - Cordon Caulle", "2026-12-20"),
+    ("Nevado de Longavi", "2026-11-23"), ("Mocho-Choshuenco", "2026-12-18")])
+def test_borde_de_nube_saturado_y_lejos_del_crater_no_es_foco(volcan, fecha, caso):
+    c = caso(volcan, fecha)
+    assert (c.calientes & (c.termica[..., 0] == 255)).any()
+    assert c.analizar()["foco"] is None
+
+
+@pytest.mark.parametrize("volcan,fecha", [
+    ("Nevados_de_Chillan_Crater_Nicanor", "2026-11-30"),    # la SCL marca nube en todo el foco
+    ("Nevados de Chillan", "2026-12-10"),                   # penacho pegado al foco
+    ("Nevados de Chillan", "2026-11-27")])                  # flanco, a unos 900 m del cráter, despejado
+def test_foco_real_bajo_nube_o_en_el_flanco_se_conserva(volcan, fecha, caso):
+    assert caso(volcan, fecha).analizar()["foco"] is not None
+
+
+def _escena_con_focos(*esquinas):
+    t = np.full((200, 200, 3), TERRENO, np.uint8)
+    for y, x, lado in esquinas:
+        t[y:y + lado, x:x + lado] = (255, 60, 20)
+    return t
+
+
+def test_un_borde_de_nube_mas_grande_no_esconde_el_foco_del_crater():
+    t = _escena_con_focos((98, 98, 5), (10, 10, 12))
+    nube = np.zeros((200, 200), bool)
+    nube[:40, :40] = True
+    f = ca.buscar_foco(t, 100.0, nube=nube)
+    assert (f["fila"], f["columna"]) == (100, 100)
+
+
+def test_colada_que_parte_del_crater_se_conserva_aunque_toque_nube():
+    t = _escena_con_focos((98, 98, 5))
+    t[100:103, 100:190] = (255, 60, 20)
+    nube = np.zeros((200, 200), bool)
+    nube[:, 150:] = True
+    assert ca.buscar_foco(t, 100.0, nube=nube)["columna"] > 120
+
+
 FOCO = {"area_m2": 1588, "area_saturada_m2": 400, "fila": 396, "columna": 394}
 
 
@@ -197,6 +240,13 @@ def test_titular_nombra_el_foco_landsat(monkeypatch, tmp_path):
 def test_borde_de_nube_landsat_no_es_foco():
     swir = ca.cargar_imagen(str(FIX / "Villarrica_2026-12-21_SWIR_borde.png"))
     assert ca.buscar_foco(swir, 6.25, "landsat") is None
+
+
+def test_pixel_sin_swir1_en_el_borde_de_la_pasada_no_es_foco():
+    """Parinacota 2026-12-26: SWIR2 al tope y SWIR1 en cero exacto. Falta una banda, no hay calor."""
+    swir = ca.cargar_imagen(str(FIX / "Parinacota_2026-12-26_SWIR_borde.png"))
+    assert ((swir[..., 0] == 255) & (swir[..., 1] == 0)).any()
+    assert ca.buscar_foco(swir, 6.25 ** 2, "landsat") is None
 
 
 # ----------------------------- Último foco visto ----------------------------
