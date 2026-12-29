@@ -38,6 +38,7 @@ Pre-requisitos:
 | `test_descarga.py` | Fail-fast 401/403, dedup misma fecha, skip si PNG ya existe (todo mockeado, sin red) |
 | `test_cog_viewer.py` | Mapa interactivo: NDVI y rescale con el desfase de cada producto (requiere node; sin él se saltan), paneles dentro del mapa |
 | `test_subida_a_main.py` | Análisis, índices y rerender: el paso real de subida contra un remoto local; si no sube, termina en rojo (requiere bash) |
+| `test_publicacion_del_sitio.py` | El sitio se vuelve a publicar después del análisis y de la retención |
 
 ## Qué NO cubre (por ahora)
 

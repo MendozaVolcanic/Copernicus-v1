@@ -4,15 +4,16 @@ on:
   push:
     branches: [main]
 
-  # FIX 2026-06-14: se removio el trigger 'workflow_run' obsoleto. Apuntaba a
-  # workflows que ya no existen ("Sentinel-2 Auto Download", "Generar Timelapse
-  # GIF", "Generar PPT Evaluación Mensual") -> nunca disparaba. El deploy ocurre
-  # via push a main (que ya hacen los demas workflows) y dispatch manual.
+  # Los pushes de los robots usan GITHUB_TOKEN y GitHub no dispara workflows con ellos.
+  # Estos dos cambian datos que sirve Pages y no publican por su cuenta: resultado del
+  # analisis e indice de fechas. Va el `name:` exacto; lo cuida tests/test_publicacion_del_sitio.py.
+  # (Monitoreo Copernicus Automatico publica en su propio flujo.)
+  workflow_run:
+    workflows:
+      - "Change Analysis (Experimental)"
+      - "Retencion diaria (aplicar ventana de 45 dias)"
+    types: [completed]
   workflow_dispatch:
-
-concurrency:
-  group: pages-deploy
-  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -21,11 +22,18 @@ permissions:
 
 jobs:
   deploy:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
+    # Aqui y no arriba: a nivel de workflow, una corrida que se salta igual cancelaria la que publica.
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: true
     
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          ref: main
 
       - name: Preparar sitio Pages liviano (sin imagenes pesadas)
         # FIX 2026-06-08: excluir docs/sentinel2 (~1.9GB) y docs/timelapses (~263MB)
