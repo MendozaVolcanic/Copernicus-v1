@@ -11,6 +11,7 @@ on:
 concurrency:
   group: push-main
   cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: write
@@ -103,22 +104,14 @@ jobs:
           git config user.name "ChangeAnalysisBot"
           git config user.email "change@copernicus.com"
           git add docs/sentinel2/*/*_SCL.png 2>/dev/null || true
-          git add docs/change_detection/change_results.json docs/change_detection/change_history.json 2>/dev/null || true
-          if git diff --quiet --staged 2>/dev/null; then
-            echo "Sin cambios en resultados"
+          git add docs/change_detection/change_results.json docs/change_detection/change_history.json
+          # El resultado lleva la hora de la corrida: si no cambio, no se escribio nada.
+          if git diff --quiet --staged -- docs/change_detection/change_results.json; then
+            echo "::error::El analisis no dejo un resultado nuevo"
+            exit 1
           else
             git commit -m "change-analysis: $(date +'%Y-%m-%d')"
-            # FIX 2026-05-17: merge seguro en vez de "rebase -X ours"
-            git fetch origin main
-            if ! git merge --ff-only origin/main; then
-              echo "No fast-forward posible, rebase con preferencia a remoto..."
-              if ! git pull origin main --rebase -X theirs; then
-                echo "Conflicto detectado. Abortando para evitar perder cambios remotos."
-                git rebase --abort 2>/dev/null || true
-                exit 1
-              fi
-            fi
-            git push origin main || true
+            bash scripts/subir_a_main.sh
           fi
 
       - name: Resumen diario

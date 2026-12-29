@@ -1,0 +1,51 @@
+name: Pruebas
+
+# Corre la suite en cada pull request y en cada cambio de codigo que llega a main.
+# Los commits de los bots no lo disparan: GitHub no lanza workflows por pushes hechos
+# con GITHUB_TOKEN. No usa secrets ni cuota de Copernicus.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/sentinel2/**'
+      - 'docs/timelapses/**'
+      - '**.md'
+  workflow_dispatch:
+
+# Grupo propio: nunca 'push-main', para no hacer esperar a los que publican.
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Sin las imagenes: pesan mas de 1 GB y las pruebas traen sus propios casos.
+      - name: Checkout sin imagenes
+        uses: actions/checkout@v5
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/sentinel2/
+            !/docs/timelapses/
+            !/bibliografia/
+
+      - name: Configurar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt rasterio scipy pytest pyyaml
+
+      - name: Correr las pruebas
+        run: python -m pytest -q

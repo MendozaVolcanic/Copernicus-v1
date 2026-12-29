@@ -28,6 +28,7 @@ on:
 concurrency:
   group: push-main
   cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: write
@@ -90,11 +91,4 @@ jobs:
             exit 0
           fi
           git commit -m "rerender: $VOLCANES ($TIPOS, ultimos $DIAS d)"
-          for i in 1 2 3 4 5; do
-            git fetch origin main
-            if ! git merge --ff-only origin/main; then
-              git pull origin main --rebase -X theirs || { git rebase --abort 2>/dev/null || true; exit 1; }
-            fi
-            git push origin main && break
-            sleep $((i*3))
-          done
+          bash scripts/subir_a_main.sh

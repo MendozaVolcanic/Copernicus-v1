@@ -4,6 +4,7 @@ name: Re-descargar TODOS los Volcanes
 concurrency:
   group: push-main
   cancel-in-progress: false
+  queue: max
 
 on:
   workflow_dispatch:

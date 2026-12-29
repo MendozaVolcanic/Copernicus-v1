@@ -37,6 +37,7 @@ Pre-requisitos:
 | `test_json_outputs.py` | `fechas_disponibles_copernicus.json` (orden ASC, formato YYYY-MM-DD, claves válidas), `change_results.json` (campos `estado`, `nhi_estado`, `mahalanobis_estado`, `z_score_estado`) |
 | `test_descarga.py` | Fail-fast 401/403, dedup misma fecha, skip si PNG ya existe (todo mockeado, sin red) |
 | `test_cog_viewer.py` | Mapa interactivo: NDVI y rescale con el desfase de cada producto (requiere node; sin él se saltan), paneles dentro del mapa |
+| `test_subida_a_main.py` | Análisis, índices y rerender: el paso real de subida contra un remoto local; si no sube, termina en rojo (requiere bash) |
 
 ## Qué NO cubre (por ahora)
 
@@ -54,7 +55,7 @@ Pre-requisitos:
 3. Si el test depende de red, **mockear con `unittest.mock.patch`** sobre
    `requests.post`/`requests.get` — nunca golpear APIs reales.
 4. Marcar con `@pytest.mark.slow` si tarda más de 1s.
-5. Ejecutar localmente antes de commit.
+5. Ejecutar localmente antes de commit. En cada pull request las corre además `.github/workflows/pruebas.yml`.
 
 ## Convenciones
 
