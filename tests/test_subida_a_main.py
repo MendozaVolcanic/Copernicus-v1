@@ -138,3 +138,11 @@ def test_las_pruebas_corren_en_cada_pull_request_sin_claves():
     assert flujo["permissions"] == {"contents": "read"}
     assert "secrets." not in ruta.read_text(encoding="utf-8")
     assert "push-main" not in flujo["concurrency"]["group"]
+
+
+@pytest.mark.parametrize("ruta", [r for r in sorted((RAIZ / ".github" / "workflows").glob("*.yml"))
+                                  if "group: push-main" in r.read_text(encoding="utf-8")], ids=lambda r: r.stem)
+def test_en_la_fila_de_subida_nadie_cancela_al_que_espera(ruta):
+    """El 2026-12-29 la retención canceló al análisis: sin `queue: max` sólo espera una corrida por grupo."""
+    fila = yaml.safe_load(ruta.read_text(encoding="utf-8"))["concurrency"]
+    assert fila == {"group": "push-main", "cancel-in-progress": False, "queue": "max"}

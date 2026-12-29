@@ -16,6 +16,7 @@ on:
 concurrency:
   group: push-main
   cancel-in-progress: false
+  queue: max
 
 jobs:
   download-sentinel2:
