@@ -1,6 +1,100 @@
 # STATUS — Copernicus-v1
 
-## 0. Traspaso (cierre del 2026-12-25, 20:45 UTC, sesión v11)
+## 0. Traspaso (cierre del 2026-12-29, 19:45 UTC, sesión v12)
+
+Se trabaja en `C:\dev\Copernicus-v1` (clon parcial). Rama `main`, sin trabajo en curso, sin PR propias abiertas ni worktrees.
+Commit del código al cerrar: `94224992`, más el de este traspaso. Nada quedó corriendo desde esta sesión.
+
+### a. Todo en una pantalla
+| Qué | Estado | Evidencia |
+|---|---|---|
+| Focos falsos en bordes de nube y de pasada | En producción y visto en el panel | PR 21. 1.423 escenas: de 42 focos salen 9 falsos y quedan los 33 reales |
+| Último foco de un volcán nublado | Visto publicado | Chillán y Villarrica, corrida del 28-dic 02:18 UTC |
+| Térmico Landsat del Mapa Interactivo | Publicado | PR 22. De -20 a 80 °C, igual que Landsat-v1 |
+| Pruebas automáticas en GitHub | Funcionando | PR 23, `pruebas.yml`: 400 pruebas en verde en ese PR |
+| Subida que falla en rojo (análisis, índices, rerender) | Visto en el análisis; índices y rerender sin ver | PR 23, `scripts/subir_a_main.sh` |
+| Fila `push-main` sin cancelaciones (`queue: max`) | Fusionado, **efecto sin ver** | PR 23. Salió de la documentación de GitHub |
+| Sitio que se publica solo tras el análisis y la retención | Fusionado, **sin ver dispararse** | PR 24, `deploy.yml` |
+| Detector, corrida del 29-dic 05:44 UTC | 12 ALERTA, 18 ATENCION, 21 NUBLADO | **Mahalanobis decide 24 de las 30 elevadas.** No sirve para priorizar |
+| Nevados de Chillán, 28-dic | Foco real, visto en la imagen | Cráter Nicanor y franja por el flanco, unos 15.000 m² |
+| Índices del 28 al 29-dic | No publicados | Detenidos en el checkout, cortados a los 45 min |
+
+Pruebas: 405 en verde sobre el código de `94224992`.
+
+### b. Decisiones que espera el dueño
+| # | Pregunta | Desde | Recomendación |
+|---|---|---|---|
+| 1 | Credencial de la cuenta 1 y saldo de la cuenta 2 | 25-dic | Sólo puede hacerlo el dueño. La cuenta 1 seguía rechazada el 25-dic. Pasos en la sección g del bloque anterior |
+| 2 | Mahalanobis: que deje de elevar el estado, o recalibrarlo | 25-dic | Que deje de elevar solo. Desde el 1-ene, con una semana de datos |
+| 3 | Cirro contado como nube cuando se suma a mucha nube | 25-dic | Verlo junto con la 2 |
+| 4 | Centro de Cay, unos 100 m | 25-dic | Correrlo en enero, con cuota nueva |
+| 5 | Centro de Copahue | 25-dic | Dejarlo: tiene vista zoom |
+| 6 | Ficha de transparencia: titularidad, acto administrativo y canal | 25-dic | Entregarlos |
+| 7 | Reclonar `C:\dev\Copernicus-v1` para recuperar espacio | 28-dic | Sí, entre sesiones. Ver sección d |
+
+`Mirova-v1` y `Mirova-v1-codigo` ya no se siguen aquí: los tomó la revisión de disco,
+`C:\Users\nmend\OneDrive\Escritorio\claude\LIMPIEZA_2026-12-28\CONSOLIDADO.md`.
+
+### c. Lo aprendido
+Quedó en `tasks/lessons.md`, bloque del 2026-12-29. Reglas que valen para todo el workspace:
+- `git merge --ff-only` y `git pull` muestran un resumen que, en un clon parcial, **baja todas las imágenes del rango**. Usar `--no-stat`.
+- En un grupo de `concurrency`, GitHub guarda una sola corrida en espera y cancela la anterior sin avisar. Se corrige con `queue: max`.
+- Un push hecho con `GITHUB_TOKEN` no dispara workflows: comprobar la página publicada, no sólo el repositorio.
+
+Qué trabó: el análisis de la noche se canceló y hubo que lanzarlo a mano. Revisarlo temprano evita esperar un día.
+
+### d. Problemas abiertos e hipótesis
+- CONFIRMADO: `calidad_imagenes.yml` da falsa alarma con Landsat. Exige 10 imágenes en 7 días, pero Landsat pasa cada 8 y casi todos los volcanes
+  caen en el mismo par de fechas (20 y 21-dic, luego 28 y 29-dic). Arreglo corto: ventana de Landsat más larga en `scripts/comparar_auditoria.py`.
+- CONFIRMADO: `.git` pasó de 1,7 a 2,8 GB entre el 28 y el 29-dic. SOSPECHA: por los resúmenes de `git merge` descritos en c.
+  Para achicarlo hay que reclonar; antes, copiar `.env`, `.claude\launch.json`, `.git\info\sparse-checkout` y los tres archivos sin versionar.
+- CONFIRMADO: `redescargar_todos_volcanes.yml` borra las imágenes antes de reponerlas. No usarlo, menos aún al reparar la cuenta 1.
+- CONFIRMADO: `deteccion_cambios.yml` puede quedar en verde sin subir. Está deshabilitado y no corre desde mayo.
+- CONFIRMADO: `alerta_cron_caido.yml` avisa de fallas, no de cancelaciones.
+- Issues 5 y 6 siguen abiertos. El 5 (monitoreo) ya volvió a verde; el 6 (calidad) es la falsa alarma de Landsat.
+- Heredado del bloque anterior, sin volver a comprobar: la hora de paso S2 se anuncia 9 a 29 min antes; en Villarrica la lámina del PPT muestra
+  el foco del 27-nov con la frase fija que dice que no hay anomalías.
+- SOSPECHA: Isluga, su vista zoom y Ollagüe salen ALERTA térmica sin foco. No se revisaron contra la imagen.
+- SOSPECHA: la SCL distingue nieve de nube en invierno. Sólo se midió con escenas de octubre a diciembre.
+- SOSPECHA: la cuenta 2 se agota antes de enero. El saldo no se ha leído.
+- SOSPECHA: los focos falsos vienen del desfase entre bandas donde se unen dos detectores. Se ve la línea de color, no se midió.
+- **Límite de la regla nueva:** un foco real, lejos del centro y pegado a nube, no se protege en esa escena. Los 500 y 100 m se eligieron
+  mirando las mismas escenas con que se probaron.
+
+### e. Cerrado, no rehacer
+- Descartar focos sólo por la máscara de nube: botaría el del Nicanor del 30-nov, 100 % clasificado como nube.
+- Descartarlos sólo por distancia: botaría el de Chillán del 27-nov, a unos 900 m del centro, en el flanco y despejado.
+- Serie térmica Landsat en este panel: ya la hace VRP Chile en laboratorio (S244). Consumirla, no duplicarla.
+- `C:\Users\nmend\AppData\Local\Temp\claude\s\639872318626` **no se puede borrar todavía**: scripts de la auditoría leen `scratchpad\snap`.
+  El informe de limpieza de Copernicus lo daba por borrable y estaba equivocado; lo corrige `CONSOLIDADO.md`.
+
+Medición de focos (scripts, 33 escenas en la carpeta `png` y lámina) y notas de la v10, sin otra copia fuera de este disco:
+`C:\Users\nmend\OneDrive\Escritorio\claude\Automatizacion web\_auditorias\2026-12-25_copernicus\` (`focos_2026-12-28` y `notas_v10`).
+
+### f. Prompt para la próxima sesión
+```text
+Título: v13 Copernicus: corridas de la noche y umbrales del detector
+/retomar
+Proyecto Copernicus-v1 en C:\dev\Copernicus-v1. Lee CLAUDE.md, el bloque 0 de C:\dev\Copernicus-v1\STATUS.md y
+tasks/PLAN_DETECTOR_2026-12-25.md. Comprueba contra el remoto y contra la página publicada antes de creerle a nada.
+Orden:
+1) Corridas de la noche del 29 al 30-dic (suelen partir entre las 01:45 y las 04:20 UTC): que deploy.yml se dispare solo
+(evento workflow_run) tras el análisis y la retención, que los índices se publiquen y que nada quede cancelado en la fila.
+Revisa cada foco nuevo contra la imagen.
+2) Pregunta al dueño por las dos cuentas de Copernicus y recuérdale el token de GitHub de C:\Users\nmend\.claude\settings.json.
+3) Falsa alarma de Landsat en calidad_imagenes.yml: arreglo corto, con prueba y PR.
+4) Desde el 1-ene-2027, Tarea 5 del plan: tabla de qué método decide cada estado con una semana de datos. Decide el dueño.
+Listo cuando: el sitio se vio publicarse solo y la tabla de la Tarea 5 está entregada.
+Reglas: no gastar cuota de Copernicus ni lanzar rerender o redescargar_todos; pasadas parciales se publican tal como quedan;
+lógica en rama y PR, y fusionar sólo con el sí del dueño; no abrir sesiones con worktree de la app: usar git worktree add
+--no-checkout y, unido con &&, cd y sparse-checkout (con MSYS_NO_PATHCONV=1 en Git Bash). En este clon, git merge y git pull
+siempre con --no-stat. No versionar ESPEC_REVISION_TURNO_OVDAS.md, docs/revision_turno.html ni centros_nuevos_2026-12-24.jpg.
+Otras sesiones: S1 Workspace lleva la limpieza de disco; VRP Chile, la serie térmica Landsat.
+Archiva la v12 (local_b1319004-a177-4081-b59b-fa469ab22373): nada lo impide.
+Si no alcanza, cierra al terminar un paso completo y con sus pruebas en verde.
+```
+
+## 0-prev-v11. Traspaso (cierre del 2026-12-25, 20:45 UTC, sesión v11)
 
 Se trabaja en `C:\dev\Copernicus-v1` (clon parcial y liviano). Rama `main`, sin trabajo en curso, sin PR propias abiertas ni worktrees.
 Commit del código al cerrar: `ef5cbd6b`, más el de este traspaso.

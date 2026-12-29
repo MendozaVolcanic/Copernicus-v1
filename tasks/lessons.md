@@ -320,3 +320,16 @@ Dos sesiones llevaron el disco C a 6,7 GB. Usar `git worktree add --no-checkout`
 
 **«Todo subido» no es «respaldado».** El clon pesado de Landsat-v1 estaba limpio y al día, pero su `.env` sólo existía ahí. Antes de borrar un
 clon: `git clean -ndx`.
+
+## 2026-12-29: focos falsos, fila de subida y publicación
+
+- **Dos condiciones débiles juntas valen más que una fuerte.** Ni la nube ni la distancia al cráter separan focos reales de falsos; juntas, sí, en 1.423
+  escenas. Antes de fijar una regla, buscar el caso real que cada condición botaría sola.
+- **Medir sobre todo el archivo, no sobre los casos que uno vio.** Se veían 4 focos falsos y eran 9, uno por otra causa (SWIR1 en cero en el borde de la pasada).
+- **Una fila de `concurrency` guarda una sola corrida en espera.** La que llega cancela a la que esperaba y nadie avisa. `queue: max` en todos los del grupo.
+- **Un push con `GITHUB_TOKEN` no dispara workflows.** El dato queda en `main` y la página sigue vieja. Verificar en la URL de Pages.
+- **`git add a b` con `|| true` no agrega ninguno si falta uno.** El análisis decía «Sin cambios» y quedaba en verde.
+- **La fila de publicación va en el trabajo, no en el workflow:** arriba se aplica antes del `if`, y una corrida que se salta cancela la que publica.
+- **En un clon parcial, `git merge` y `git pull` van con `--no-stat`:** el resumen de cambios baja los archivos para contarlos.
+- **Landsat repite cada 8 días:** una ventana de 7 cae en el hueco y da falsa alarma.
+- **En Git Bash, `/docs/x` como argumento se convierte en ruta de Windows.** `sparse-checkout` necesita `MSYS_NO_PATHCONV=1`.

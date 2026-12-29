@@ -2,6 +2,7 @@
 
 Monitoreo satelital Sentinel-2 + Landsat 8/9 para **51 entidades** (43 volcanes chilenos + 8 vistas zoom).
 Dashboard: https://mendozavolcanic.github.io/Copernicus-v1/
+Traspaso: `STATUS.md` (bloque 0).
 
 ## Arquitectura general
 
@@ -111,6 +112,8 @@ Aplicar SOLO a thermal — RGB usa ADAPTIVE normal.
 | `spectral_indices.yml` | configurar | NDVI/NBR |
 | `retencion_diaria.yml` | diario | purga imágenes >45 días |
 | `calidad_imagenes.yml` | `30 23 * * *` | corre `auditoria_imagenes.py` sobre los dos repos y falla solo con hallazgos altos **nuevos** contra `tasks/auditoria_baseline.json` |
+| `pruebas.yml` | en cada PR y en cada cambio de código a `main` | corre la suite, sin secrets ni cuota |
+| `deploy.yml` | push a `main`, y al terminar bien el análisis o la retención | publica el sitio. Los pushes de los robots no lo disparan |
 
 **Auth:** `SH_CLIENT_ID` y `SH_CLIENT_SECRET` en GitHub Secrets. `sentinel2_downloader.py` aborta con `SystemExit` en 401/403 — fail-fast, sin fallas silenciosas.
 
@@ -129,8 +132,10 @@ Empírico (1.526 obs analizadas):
   `nube_fuente` dice de dónde salió. La máscara decide qué se analiza, nunca qué se publica.
 - **El foco se busca antes de aplicar la máscara** (`buscar_foco`: B12 saturado con B11 bajo). La QA de Landsat marca
   focos reales como nube. Un foco no baja de ATENCION, y un volcán NUBLADO muestra el último que se vio.
+- **Un borde de nube puede parecer foco.** Se descarta sólo si toca nube y además queda a más de 500 m del centro: cada condición
+  por separado botaría focos reales de Chillán (`_es_borde_de_nube`, 28-dic-2026).
 - **No sirve todavía para priorizar.** El estado es el peor de tres métodos y Mahalanobis, que mide rareza de color
-  dentro de la escena, decidió 9 de las 12 entidades elevadas del 25-dic. Umbrales y Mahalanobis se cambian sólo con
+  dentro de la escena, decidió 24 de las 30 entidades elevadas del 29-dic. Umbrales y Mahalanobis se cambian sólo con
   decisión de Nicolás: Tarea 5 de `tasks/PLAN_DETECTOR_2026-12-25.md`.
 - Esta sección envejece: contrástala contra `docs/change_detection/change_results.json` antes de creerle.
 
